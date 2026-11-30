@@ -221,3 +221,19 @@
   - No se perdió nada: tomas, diapositivas, copy, versiones e historial siguen.
   - Las 8 piezas anteriores, las inspiraciones y la Biblioteca no cambiaron.
 - **Pruebas:** 51 en verde, incluida `tests/test_ajustes.py` (15 comprobaciones en navegador).
+
+## Investigador semanal: primera ejecución programada (lunes 30 nov 2026, 13:44 UTC)
+
+- **Ejecución:** la rutina `trig_01P63oFN8UwryMN5fRbc85oh` se ejecutó a su hora en esta conversación, con Metricool en solo lectura.
+- **Filas leídas** (1 sep – 29 nov):
+  - Reels de Instagram: 30.
+  - Publicaciones de Instagram: 13.
+  - Publicaciones de Facebook: 16.
+  - Reels de Facebook: 30.
+  - Competidores (31 oct – 29 nov): 0.
+- **Reels nuevos:** Metricool ahora incluye los del 28 oct, 3 nov y 23 nov, que no aparecían el 24 nov.
+- **Informe:** `reports/rep-semanal-20261130`, versión 1. Se volvió a leer y es idéntico a lo enviado.
+- **Metas:**
+  - 3 piezas o más esta semana (base: 2 en 4 semanas; las 4 anteriores, 15).
+  - Alcance mediano por Reel de 274 o más (base: 249.5).
+  - 1.5 guardados + compartidos por pieza (base: mediana de 1).

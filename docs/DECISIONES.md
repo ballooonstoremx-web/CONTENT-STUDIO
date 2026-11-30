@@ -34,3 +34,11 @@ Este archivo guarda las decisiones de trabajo.
 - **Piezas incompletas:** si una pieza tiene material pendiente (`pending`), se muestra como «Incompleta · falta material», con la lista exacta de fotos que faltan. No se puede aprobar ni marcar como publicada hasta completarla.
   - Solo se usan productos y fotos reales de Balloon Store. No se inventan fotos ni montajes.
 - **Navegación:** cada pieza con referencia tiene el botón «Ver inspiración original», que abre la ficha dentro de Content HQ, y conserva el enlace a la publicación original.
+
+## Guías visuales (30 nov 2026, autorizado por la dueña)
+
+- C2 es el primer estilo base de «Crear guía visual». No es obligatorio para otras campañas.
+- Una guía solo se aplica cuando la dueña aprueba una de sus dos propuestas. Las pruebas usan aprobación técnica (`?prueba=1`).
+- Aplicar una guía crea piezas nuevas en borrador. Nunca reemplaza ni aprueba piezas existentes.
+- Ajustar el estilo crea una versión nueva y conserva las anteriores.
+- Se usan solo productos y fotos reales, en modo completo (sin recortar ni deformar). Si falta una foto, la pieza queda incompleta.

@@ -428,11 +428,13 @@ label.chk{display:flex!important;align-items:center;gap:8px;text-transform:none;
         <a href="#carrusel" data-r="carrusel">Carrusel</a>
         <a href="#reel" data-r="reel">Reel</a>
         <a href="#video" data-r="video" title="Vista previa, recortes, subtítulos, portada, versiones y exportación">Editor de Reel</a>
+        <a href="#estilos" data-r="estilos" title="Estilos de edición automática: Viral orgánico, ASMR y POV">Estilos de edición</a>
         <a href="#plantillas" data-r="plantillas">Plantillas</a>
         <a href="#biblioteca" data-r="biblioteca">Biblioteca</a>
         <a href="#catalogo" data-r="catalogo">Catálogo</a></span>
         <span class="grp"><span class="sec">Revisar</span>
         <a href="#panel" data-r="panel">Tablero</a>
+        <a href="#comparar" data-r="comparar" title="Comparar versiones de un Reel">Comparar</a>
         <a href="#resultados" data-r="resultados">Resultados</a>
         <a href="#respaldo" data-r="respaldo">Respaldo</a></span>
       </nav>
@@ -1582,7 +1584,7 @@ function liveProducts(payload){const edges=payload&&payload.data&&payload.data.p
     skus:((n.variants&&n.variants.edges)||[]).map(v=>v&&v.node&&v.node.sku).filter(Boolean).map(s=>str(s,40)).slice(0,5)}))}
 VIEWS.catalogo=main=>{
   const ty=S.catType||"";const list=S.catalog.filter(p=>!ty||p.type===ty).sort((a,b)=>a.title.localeCompare(b.title,"es"));
-  const last=S.catalog.reduce((m,p)=>p.catalogDate>m?p.catalogDate:m,"");const reqs=S.requests.filter(r=>r.status!=="importado");
+  const last=S.catalog.reduce((m,p)=>p.catalogDate>m?p.catalogDate:m,"");const reqs=S.requests.filter(r=>r.status!=="importado"&&r.kind!=="autoedit");
   main.innerHTML=head("Catálogo Balloon Store",`Productos verificados de tu tienda con su foto oficial. Sin precios ni existencias.${S.catalog.length?` ${S.catalog.length} productos · datos de Shopify del ${esc(last||"—")}.`:""}`,
     `<label class="btn" for="cat_file" style="cursor:pointer">Importar catálogo (.json)</label><input type="file" id="cat_file" accept=".json,application/json" hidden>`)+
   `<div class="panel" style="margin-bottom:14px"><label>Buscar por nombre, SKU o etiqueta<input id="cat_q" type="search" value="${esc(S.catQ||"")}" placeholder="ej. rosa gold, 36190/01, baby shower" autocomplete="off"></label>
@@ -1615,6 +1617,64 @@ VIEWS.catalogo=main=>{
         $$("[data-req]",out).forEach(b=>b.onclick=async()=>{const r=rows.find(x=>x.handle===b.dataset.req);const doc={id:"req-"+r.handle.slice(0,150),handle:r.handle,title:r.title,skus:r.skus,vendor:r.vendor,status:"pendiente",requestedAt:new Date().toISOString()};
           await Store.save("requests",doc);S.requests.push(doc);b.replaceWith(Object.assign(document.createElement("span"),{className:"chip s-idea",textContent:"Solicitado"}));toast("Solicitud guardada")})}
       catch(err){out.innerHTML=`<p class="err">${esc(MCP_ERR[err&&err.code]||"No se pudo consultar Shopify ("+((err&&err.code)||"error")+").")}</p>`}}});
+};
+
+/* ================= Comparar versiones + Estilos de edición automática (30 nov 2026) ================= */
+const EDIT_STYLES_DEFAULT=[
+ {key:"viral_organico",name:"Viral orgánico",base:"A2",use:"Varios productos que se revelan uno tras otro. Busca alcance y reproducciones completas.",hook:"Si amas decorar {tema}, espera a ver el último 🎄",traits:["Movimiento desde el segundo 1","Cambios con aceleración, sincronizados con la música","Texto nativo mínimo, sin logotipo","Loop sin costura"]},
+ {key:"asmr",name:"Satisfying / ASMR",base:"A3",use:"Cuando el sonido real del producto es interesante. Busca repeticiones y guardados.",hook:"🔊",traits:["Velocidad real","Sonido original limpio, sin música","Sin textos que distraigan","Loop"]},
+ {key:"pov",name:"Tendencia POV",base:"A4",use:"Productos muy visuales y tono espontáneo. Busca alcance y compartidos.",hook:"pov: encontraste los globos más bonitos de {tema} ✨",traits:["Cortes rápidos con vibración de mano","Tipografía POV con degradado","El producto manda sobre los gráficos","Loop"]}];
+function editStyles(){const d=S.settings.find(s=>s.id==="edit-styles");return d&&Array.isArray(d.styles)&&d.styles.length?d.styles:EDIT_STYLES_DEFAULT}
+const cmpReports=()=>S.settings.filter(r=>r.kind==="comparativa").sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+VIEWS.comparar=main=>{
+  const reps=cmpReports();if(!reps.length){main.innerHTML=head("Comparar versiones","")+`<div class="panel empty">Todavía no hay comparativas.</div>`;return}
+  if(!reps.some(r=>r.id===S.cmpRep))S.cmpRep=reps[0].id;const rep=reps.find(r=>r.id===S.cmpRep);
+  const vs=Array.isArray(rep.versions)?rep.versions:[];const rec=vs.find(v=>v.recommended);
+  const crit=[["retencion","Retención"],["curiosidad","Curiosidad"],["compartidos","Compartidos"],["comentarios","Comentarios"],["conversion","Conversión"]];
+  main.innerHTML=head(esc(rep.title||"Comparar versiones"),esc(rep.subtitle||""),`<button class="primary" id="cv_play">Reproducir todas desde 0</button><button id="cv_3s">Solo primeros 3 s</button><button id="cv_mute">Activar sonido</button>`)+
+  (reps.length>1?`<div class="chips">${reps.map(r=>`<button data-rep="${esc(r.id)}" class="${r.id===rep.id?"on":""}">${esc(r.title)}</button>`).join("")}</div>`:"")+
+  (rec?`<div class="insight" style="margin-bottom:14px"><div class="eyebrow">Recomendada para publicar hoy</div><h2 style="margin:4px 0">${esc(rec.label)}</h2><p style="margin:0">${esc(rep.recommendation||"")}</p></div>`:"")+
+  `<div class="media-grid" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr))">${vs.map((v,i)=>{const it=v.itemId?item(v.itemId):null;return`<article class="mcard${v.recommended?" sel":""}"><div class="thumb" style="aspect-ratio:9/16"><video muted playsinline loop preload="metadata" data-vid="${i}"></video></div>
+   <div class="body"><div class="row" style="justify-content:space-between"><b>${esc(v.label)}</b>${v.recommended?'<span class="chip s-terminado">Recomendada</span>':""}</div>
+   <span style="color:var(--muted)">${v.duration?esc(v.duration)+" s":""}${v.firstMotion?` · primer movimiento: ${esc(v.firstMotion)}`:""}</span>
+   <span class="chip ${v.overlapOk?"s-terminado":"s-revision"}" title="Porcentaje del área del texto que cae sobre el globo quieto (límite 2 %)">Texto sobre globo: ${esc(v.overlapPct)} %</span>
+   <div class="row" style="gap:6px"><button data-dl="${i}">Descargar</button>${v.noMusicId?`<button data-dlnm="${i}">Sin música</button>`:""}${it?`<button data-item="${i}">${it.approved?"Aprobada ✓":"Aprobar"}</button>`:""}</div></div></article>`}).join("")}</div>
+  <div class="panel" style="margin-top:14px"><div class="eyebrow">Estimaciones, no métricas reales</div><h2>Potencial estimado (1 a 10)</h2><div style="overflow-x:auto;margin-top:8px"><table class="tbl"><thead><tr><th>Versión</th>${crit.map(([,l])=>`<th>${l}</th>`).join("")}</tr></thead><tbody>${vs.map(v=>`<tr><td><b>${esc(v.label)}</b></td>${crit.map(([k])=>{const s=v.scores&&+v.scores[k];return`<td>${s?`<div class="cmpbar" style="min-width:90px"><i style="width:${Math.max(0,Math.min(10,s))*10}%"></i><span>${s}</span></div>`:"—"}</td>`}).join("")}</tr>`).join("")}</tbody></table></div><p class="ai-help" style="margin:8px 0 0">${esc(rep.scoreNote||"")}</p></div>
+  ${rep.first3sMediaId?`<div class="panel" style="margin-top:14px"><h2>Primeros 3 segundos</h2><p class="ai-help">${esc(rep.first3sNote||"")}</p><div id="cv_f3" style="margin-top:8px"></div></div>`:""}
+  ${(rep.insights||[]).length?`<div class="panel" style="margin-top:14px"><h2>Lo que dicen tus Reels históricos</h2><ul style="margin:8px 0 0;padding-left:20px">${rep.insights.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}`;
+  $$("[data-rep]",main).forEach(b=>b.onclick=()=>{S.cmpRep=b.dataset.rep;route()});
+  const vids=$$("video[data-vid]",main);
+  vs.forEach((v,i)=>{const m=mediaById(v.mediaId);if(m)Store.url(m.ref).then(u=>{if(u&&vids[i])vids[i].src=u}).catch(()=>{})});
+  let tmr;const playAll=lim=>{clearTimeout(tmr);vids.forEach(v=>{try{v.currentTime=0;const p=v.play();if(p)p.catch(()=>{})}catch(e){}});if(lim)tmr=setTimeout(()=>vids.forEach(v=>v.pause()),lim*1000)};
+  $("#cv_play",main).onclick=()=>playAll(0);$("#cv_3s",main).onclick=()=>playAll(3);
+  $("#cv_mute",main).onclick=e=>{const on=vids.some(v=>v.muted);vids.forEach(v=>v.muted=!on);e.target.textContent=on?"Silenciar":"Activar sonido"};
+  const dl=async id=>{const m=mediaById(id);const b=m&&await Store.getBlob(m.ref).catch(()=>null);if(b)saveFile(m.name,b);else toast("Archivo no disponible")};
+  $$("[data-dl]",main).forEach(b=>b.onclick=()=>dl(vs[+b.dataset.dl].mediaId));
+  $$("[data-dlnm]",main).forEach(b=>b.onclick=()=>dl(vs[+b.dataset.dlnm].noMusicId));
+  $$("[data-item]",main).forEach(b=>b.onclick=async()=>{const it=item(vs[+b.dataset.item].itemId);if(!it){toast("No se encontró la tarjeta");return}it.approved=!it.approved;it.approvedAt=it.approved?new Date().toISOString():"";await touch(it,true);toast(it.approved?"Marcada como aprobada. Nada se publica automáticamente.":"Aprobación quitada");route()});
+  const f3=$("#cv_f3",main);if(f3){const m=mediaById(rep.first3sMediaId);if(m)Store.url(m.ref).then(u=>{if(u)f3.innerHTML=`<img src="${u}" alt="Primeros 3 segundos de cada versión" style="width:100%;border-radius:12px">`}).catch(()=>{})}
+};
+VIEWS.estilos=main=>{
+  const st=editStyles();const vids=S.media.filter(m=>(m.mime||"").startsWith("video")&&!(m.tags||[]).some(t=>t==="reel-final"||t==="sin-musica")).sort((a,b)=>String(a.createdAt)<String(b.createdAt)?1:-1);
+  const reqs=S.requests.filter(r=>r.kind==="autoedit").sort((a,b)=>String(a.requestedAt)<String(b.requestedAt)?1:-1);
+  main.innerHTML=head("Estilos de edición automática","Plantillas creadas a partir de los Reels de Navidad del 30 nov. Sube a Biblioteca un video donde muestres productos uno tras otro, elige los estilos y pide la edición. Claude detecta los productos, corta, sincroniza con la música y entrega cada estilo con y sin música. Nada se publica sin tu aprobación.")+
+  `<div class="series">${st.map(s=>`<article class="scard"><span class="chip" style="align-self:start">Basado en ${esc(s.base)}</span><h3>${esc(s.name)}</h3><p style="margin:0;font-size:.88rem">${esc(s.use)}</p><ul style="margin:0;padding-left:18px;font-size:.84rem">${(s.traits||[]).map(t=>`<li>${esc(t)}</li>`).join("")}</ul><p class="ai-hook" style="font-size:1rem">“${esc(s.hook)}”</p></article>`).join("")}</div>
+  <form class="panel grid" id="es_form" style="margin-top:14px"><h2>Pedir una edición</h2>
+   ${vids.length?`<label>Video de la Biblioteca<select id="es_vid">${vids.map(m=>`<option value="${m.id}">${esc(m.name)}${m.duration?" · "+(+m.duration).toFixed(1)+" s":""}</option>`).join("")}</select></label>`:`<p class="warn" style="margin:0">No hay videos sin editar en la Biblioteca. <a href="#biblioteca">Sube tu video</a>.</p>`}
+   <fieldset class="fmts"><legend>Estilos</legend>${st.map(s=>`<label class="ck"><input type="checkbox" data-es="${esc(s.key)}" checked> ${esc(s.name)}</label>`).join("")}</fieldset>
+   <div class="f2"><label>Tema<input id="es_tema" value="Navidad"></label><label>Gancho propio (opcional)<input id="es_hook" placeholder="Si lo dejas vacío se usa el del estilo"></label><label>Pregunta final (opcional)<input id="es_final" placeholder="ej. ¿Cuál es tu favorito? 👇"></label></div>
+   <p id="es_sug" class="ai-help" style="margin:0"></p>
+   <div class="row"><button class="primary" ${vids.length?"":"disabled"}>Pedir edición automática</button></div></form>
+  <div class="panel" style="margin-top:14px"><h2>Pedidos de edición (${reqs.length})</h2><div class="list" style="margin-top:8px">${reqs.map(r=>`<div class="idea"><div><b>${esc(r.mediaName)}</b><div class="cat-meta">${esc((r.styleNames||r.styles||[]).join(", "))} · ${esc(r.tema||"")} · ${esc(String(r.requestedAt||"").slice(0,10))}</div>${r.note?`<div class="cat-meta">${esc(r.note)}</div>`:""}</div><span class="chip ${r.status==="listo"?"s-terminado":"s-idea"}">${r.status==="listo"?"Listo":"Pendiente"}</span></div>`).join("")||'<p style="color:var(--muted)">Sin pedidos.</p>'}</div>
+  ${reqs.some(r=>r.status!=="listo")?`<p class="warn" style="margin:10px 0 0">Para procesar los pendientes, pídele a Claude Code: “procesa mis pedidos de edición de Content HQ”. Los videos editados llegan a Biblioteca y a Pendiente de aprobación.</p>`:""}</div>`;
+  const sel=$("#es_vid",main);const sug=()=>{const m=sel&&mediaById(sel.value);if(!m)return;const d=+m.duration||0;
+    $("#es_sug",main).textContent=d&&d<8?"Video corto: con pocos productos suele funcionar mejor el estilo POV.":d>45?"Video largo: Claude toma solo los cambios de producto; el resultado durará entre 13 y 22 s.":"Sugerencia: Viral orgánico para publicar; ASMR si el sonido real es bueno; POV para probar alcance."};
+  if(sel){sel.onchange=sug;sug()}
+  $("#es_form",main).onsubmit=async e=>{e.preventDefault();const m=sel&&mediaById(sel.value);if(!m){toast("Elige un video");return}
+    const keys=$$("[data-es]",main).filter(c=>c.checked).map(c=>c.dataset.es);if(!keys.length){toast("Elige al menos un estilo");return}
+    if(!(m.ref&&m.ref.kind==="asset")){toast("Este video está solo en este navegador (más de 20 MB). Súbelo más ligero para que Claude pueda editarlo.");return}
+    const doc={id:"edit-"+uid(),kind:"autoedit",mediaId:m.id,mediaName:m.name,assetId:m.ref.id,styles:keys,styleNames:keys.map(k=>(st.find(s=>s.key===k)||{}).name||k),tema:$("#es_tema",main).value.trim()||"Navidad",hook:$("#es_hook",main).value.trim(),final:$("#es_final",main).value.trim(),status:"pendiente",requestedAt:new Date().toISOString()};
+    await Store.save("requests",doc);S.requests.push(doc);toast("Pedido guardado");route()};
 };
 
 /* ================= Fábrica semanal ================= */

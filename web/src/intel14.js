@@ -29,8 +29,8 @@ approvalIssues=function(it,opts={}){const out=approvalIssuesBase(it,opts);if(!is
     if(!t)out.push(`Falta la descripción de ${l}.`);
     else{const r=capRisks(t);if(r.length)out.push(`La descripción de ${l} ${r.join(" y ")}: quítalo antes de aprobar.`);
       if(it.credit&&(it.rights||{}).basis!=="propio"&&!t.toLowerCase().includes(String(it.credit).toLowerCase()))out.push(`La descripción de ${l} debe mencionar a ${it.credit} como creador original.`)}}
-  if(nets.includes("instagram"))igBlockers(it).forEach(x=>out.push(x.replace(/&amp;/g,"&")));
-  if(nets.includes("instagram")&&!igBlockers(it).length&&igWarnings(it).length&&it.cropAck!==finalMediaOf(it))out.push("Instagram recortará alguna foto: revisa la vista previa y decide si aceptas el recorte o cambias las fotos.");
+  for(const n of nets)if(NET_L[n])netBlockers(it,n).forEach(x=>out.push(x));
+  if(nets.includes("instagram")&&!netBlockers(it,"instagram").length&&igWarnings(it).length&&it.cropAck!==finalMediaOf(it))out.push("Instagram recortará alguna foto: revisa la vista previa y decide si aceptas el recorte o cambias las fotos.");
   if(!it.pubAt)out.push("Elige la fecha y la hora.");else if(new Date(it.pubAt)<new Date())out.push("La fecha y hora elegidas ya pasaron.");
   return out};
 /* Mover la fecha en el Calendario mueve también la fecha aprobada: la aprobación deja de valer y vuelve a revisión. */
@@ -50,7 +50,8 @@ function repState(){if(!S.rep)S.rep={mode:"inspiracion",owner:"terceros",inspoId
 function repStart(x,mode){S.rep=null;const r=repState();r.mode=mode||"inspiracion";r.owner=r.mode==="inspiracion"?"terceros":"";
   if(x){r.inspoId=x.id;r.url=x.url||"";r.creator=x.creator||"";r.holder=x.creator||""}S.repItem=null;goHash("#republicar")}
 async function repAddFiles(files,r){let n=0;
-  for(const f of files){if(!/^image\//.test(f.type||"")){toast(`${f.name}: no es una imagen`);continue}
+  for(let f of files){const heic=/\.(heic|heif)$/i.test(f.name||"");if(!/^image\//.test(f.type||"")&&!heic){toast(`${f.name}: no es una imagen`);continue}
+    if(!f.type&&heic)f=new File([f],f.name,{type:"image/heic",lastModified:f.lastModified});/* mismo contenido: solo se nombra el tipo */
     if(r.files.length>=REP_MAX){toast(`Instagram admite hasta ${REP_MAX} fotos por carrusel`);break}
     const sha=await sha256Hex(f).catch(()=>"");const dup=sha&&S.media.find(m=>m.sha256===sha);
     if(dup){if(!r.files.includes(dup.id))r.files.push(dup.id);repPrefillRights(r);toast(`${f.name} ya estaba en la Biblioteca: se reutiliza`);n++;continue}
@@ -63,7 +64,7 @@ async function repAddFiles(files,r){let n=0;
 function repPrefillRights(r){if(r.owner&&r.mode==="inspiracion")return;const rs=r.files.map(id=>(mediaById(id)||{}).rights).filter(Boolean);if(!rs.length||rs.length!==r.files.length)return;
   const h=rs[0].holder;if(!rs.every(x=>x.holder===h&&x.basis===rs[0].basis))return;
   if(rs[0].basis==="propio"){if(!r.owner)r.owner="propias"}else if(!r.owner||r.owner==="terceros"){r.owner="terceros";r.holder=r.holder||h;r.basis=r.basis||rs[0].basis;r.evidence=r.evidence||rs[0].evidence||""}}
-const libImages=()=>S.media.filter(m=>/^image\//.test(m.mime||"")&&!(m.tags||[]).some(t=>t==="evidencia-derechos"||t==="logo")).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+const libImages=()=>S.media.filter(m=>/^image\//.test(m.mime||"")&&!(m.tags||[]).some(t=>t==="evidencia-derechos"||t==="logo"||t==="copia-publicacion")).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
 function repPickLibrary(r,done){const list=libImages();if(!list.length){toast("La Biblioteca todavía no tiene fotos");return}const sel=[];
   const f=dlgOpen("Elegir de la Biblioteca",`<p class="src">Toca las fotos en el orden en que quieres agregarlas. No se vuelven a subir: se usa el mismo archivo.</p>
    <div class="rep-lib">${list.slice(0,120).map(m=>`<label class="rep-libit"><input type="checkbox" value="${esc(m.id)}" ${r.files.includes(m.id)?"disabled":""}><img data-libimg="${esc(m.id)}" alt=""><span class="rep-libn" aria-hidden="true"></span><small>${esc(m.name||"")}${(m.rights&&m.rights.holder)?" · "+esc(m.rights.holder):""}${r.files.includes(m.id)?" · ya elegida":""}</small></label>`).join("")}</div>`,
@@ -75,11 +76,12 @@ const fmtKB=b=>b>1048576?(b/1048576).toFixed(1)+" MB":Math.max(1,Math.round(b/10
 function photoRows(ids,{ctl=true}={}){return`<div class="rep-photos">${ids.map((id,i)=>{const m=mediaById(id);if(!m)return`<div class="rep-ph"><span class="rep-n">${i+1}</span><span class="m-warn">Foto no encontrada</span></div>`;
   return`<div class="rep-ph"><img data-repimg="${esc(m.id)}" alt="Foto ${i+1}"><div class="rep-meta"><b>${i+1}. ${esc(m.name)}</b><small>${m.w?`${m.w}×${m.h} px · `:""}${fmtKB(m.size||0)}${m.sha256?` · huella ${esc(m.sha256.slice(0,10))}…`:""}</small>${m.ref&&m.ref.localOnly?`<small class="m-warn">Guardada solo en este dispositivo (más de 20 MB)</small>`:""}</div>
   ${ctl?`<div class="ctl"><button type="button" data-up="${i}" aria-label="Subir foto ${i+1}" ${i?"":"disabled"}>↑</button><button type="button" data-down="${i}" aria-label="Bajar foto ${i+1}" ${i<ids.length-1?"":"disabled"}>↓</button><button type="button" data-rm="${i}">Quitar</button></div>`:""}</div>`}).join("")}</div>`}
-function bindPhotoImgs(root){$$("[data-repimg]",root).forEach(img=>{const m=mediaById(img.dataset.repimg);if(m)Store.url(m.ref).then(u=>{if(u)img.src=u}).catch(()=>{})})}
+function noPreview(img,m){img.onerror=()=>{const d=document.createElement("span");d.className="rep-noprev";d.textContent=(m&&/hei[cf]/i.test((m.mime||"")+(m.name||"")))?"HEIC: vista previa no disponible en este navegador":"Vista previa no disponible";img.replaceWith(d)}}
+function bindPhotoImgs(root){$$("[data-repimg]",root).forEach(img=>{const m=mediaById(img.dataset.repimg);noPreview(img,m);if(m)Store.url(m.ref).then(u=>{if(u)img.src=u}).catch(()=>{})})}
 function bindReorder(root,arr,after){const mv=(i,j)=>{if(j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]];after()};
   $$("[data-up]",root).forEach(b=>b.onclick=()=>mv(+b.dataset.up,+b.dataset.up-1));$$("[data-down]",root).forEach(b=>b.onclick=()=>mv(+b.dataset.down,+b.dataset.down+1));
   $$("[data-rm]",root).forEach(b=>b.onclick=()=>{arr.splice(+b.dataset.rm,1);after()})}
-const REP_PHONE_TIP="Para Instagram las fotos deben ser JPG. En el iPhone, «Elegir archivo» › Archivos conserva el archivo exacto; si tus fotos son HEIC, elígelas desde Fotos (el iPhone entrega JPG) o cambia Ajustes › Cámara › Formatos › «Más compatible».";
+const REP_PHONE_TIP="Puedes subir JPG, PNG o HEIC. El original se guarda tal cual. Si una red necesita otro formato, Content HQ prepara una copia aparte que tú revisas y apruebas antes de usarla.";
 
 function repCan(r){const x=r.inspoId?S.inspo.find(i=>i.id===r.inspoId):null;const own=r.mode==="propias";
   const can={link:own||!!x,photos:r.files.length>0&&r.files.length<=REP_MAX,
@@ -94,7 +96,7 @@ function repWizard(main){const r=repState();const own=r.mode==="propias";const x
    ${mine.length?`<p class="src">Ya creaste ${mine.length} publicación(es) desde esta inspiración: ${mine.map(i=>`<a href="#ficha" data-fi="${esc(i.id)}">${esc(i.title)}</a>`).join(", ")}</p>`:""}</li>`;
   const stPhotos=`<li class="panel"><div class="eyebrow">Paso {n} <span class="rep-ok" data-ok="photos">${can.photos?"✓":""}</span></div><h2>${own?"Tus fotografías":"Fotos originales autorizadas"}</h2>
    <p class="src">${own?"Sube una o varias fotos (hasta 10) o elige las que ya están en la Biblioteca. Si es carrusel, ordénalas.":"Adjunta los archivos que te dio el titular o tu distribuidor, en el orden del carrusel original. No uses capturas de pantalla."} Content HQ guarda cada archivo tal cual, con su huella digital (SHA-256), en la Biblioteca.</p>
-   <div class="row"><button type="button" class="primary" id="rp_pick">${own?"Subir fotos":"Adjuntar fotos"}</button><button type="button" id="rp_lib">Elegir de la Biblioteca</button><input type="file" id="rp_files" accept="image/*" multiple hidden><span class="src" id="rp_up"></span></div>
+   <div class="row"><button type="button" class="primary" id="rp_pick">${own?"Subir fotos":"Adjuntar fotos"}</button><button type="button" id="rp_lib">Elegir de la Biblioteca</button><input type="file" id="rp_files" accept="image/*,.heic,.heif,image/heic,image/heif" multiple hidden><span class="src" id="rp_up"></span></div>
    <p class="src">${REP_PHONE_TIP}</p>${r.files.length?photoRows(r.files):""}</li>`;
   const third=`<div class="f2"><label>Titular de las fotos<input id="rp_holder" value="${esc(r.holder)}" placeholder="@cuenta o nombre"></label><label>En qué se basa el permiso<select id="rp_basis"><option value="">Elige…</option>${optList(RIGHTS_BASIS.filter(b=>b[0]!=="propio"),r.basis)}</select></label></div>
    <label>Evidencia (quién lo autorizó, cuándo y dónde)<textarea id="rp_ev" rows="3" placeholder="Ej.: correo de nuestro distribuidor del 1 dic con los archivos y el permiso para redes sociales.">${esc(r.evidence)}</textarea></label>
@@ -161,14 +163,60 @@ const IGI={heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 
 const igi=k=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">${IGI[k]}</svg>`;
 /* Lo que Instagram RECHAZA (no se puede aceptar, hay que corregirlo): formato distinto de JPG y primera foto fuera de 4:5 a 1.91:1 (API de Instagram). */
 const isJpeg=m=>/^image\/jpe?g$/i.test((m&&m.mime)||"")||/\.jpe?g$/i.test((m&&m.name)||"");
-function igBlockers(it){const ms=(it.originalMedia||[]).map(mediaById).filter(Boolean);const out=[];if(!ms.length)return out;
-  ms.forEach((m,i)=>{if(!isJpeg(m))out.push(`La foto ${i+1} (${esc(String(m.mime||m.name||"").replace(/^image\//,"").toUpperCase())}) no es JPG: Instagram solo acepta JPG. Usa el original en JPG o publica solo en Facebook.`)});
-  const r0=ms[0].w&&ms[0].h?ms[0].w/ms[0].h:0;if(r0&&(r0<0.8-0.005||r0>1.91+0.005))out.push(`La primera foto (${ms[0].w}×${ms[0].h}) está fuera de la proporción que acepta Instagram (de 4:5 vertical a 1.91:1 horizontal): Instagram la rechazaría. Pon primero otra foto o publica solo en Facebook.`);
+const isPng=m=>/^image\/png$/i.test((m&&m.mime)||"")||/\.png$/i.test((m&&m.name)||"");
+const isHeic=m=>/^image\/hei[cf]/i.test((m&&m.mime)||"")||/\.hei[cf]$/i.test((m&&m.name)||"");
+const fmtName=m=>isJpeg(m)?"JPG":isPng(m)?"PNG":isHeic(m)?"HEIC":(String((m&&m.mime)||"").replace(/^image\//,"").toUpperCase()||"desconocido");
+const NET_L={instagram:"Instagram",facebook:"Facebook"};
+/* Formatos que acepta cada red (API de Instagram: solo JPG; Facebook: JPG o PNG) */
+const fmtOkFor=(net,m)=>net==="instagram"?isJpeg(m):(isJpeg(m)||isPng(m));
+const igRatioBad=m=>{const r=m&&m.w&&m.h?m.w/m.h:0;return!!r&&(r<0.8-0.005||r>1.91+0.005)};
+APPROVAL_FIELDS.push("pubCopies");
+/* Lo que se publicaría en cada red: el original, o la copia que la dueña aprobó cuando el original no es compatible */
+function effMediaFor(it,net){return(it.originalMedia||[]).map((id,i)=>{const m=mediaById(id);if(!m)return null;
+  const fmtBad=!fmtOkFor(net,m),ratioBad=net==="instagram"&&i===0&&igRatioBad(m);if(!fmtBad&&!ratioBad)return m;
+  const c=(it.pubCopies||{})[id];const cm=c&&c.approved&&c.derivedSha===m.sha256&&mediaById(c.mediaId);if(cm&&(!ratioBad||c.fit!=="none"))return cm;return m}).filter(Boolean)}
+function netBlockers(it,net){const out=[];const ms=effMediaFor(it,net);const L=NET_L[net]||net;
+  ms.forEach((m,i)=>{if(!fmtOkFor(net,m))out.push(`Foto ${i+1} (${fmtName(m)}): ${L} necesita ${net==="instagram"?"JPG":"JPG o PNG"}. Prepara una copia compatible y apruébala, o quita ${L}.`)});
+  if(net==="instagram"&&ms[0]&&igRatioBad(ms[0]))out.push(`La primera foto (${ms[0].w}×${ms[0].h}) está fuera de la proporción que acepta Instagram (de 4:5 a 1.91:1): Instagram la rechazaría. Prepara una copia ajustada y apruébala, o pon primero otra foto.`);
   return out}
-function igWarnings(it){const ms=(it.originalMedia||[]).map(mediaById).filter(Boolean);const out=[];if(!ms.length)return out;
+function igBlockers(it){return netBlockers(it,"instagram")}
+function igWarnings(it){const ms=effMediaFor(it,"instagram");const out=[];if(!ms.length)return out;
   const r0=ms[0].w&&ms[0].h?ms[0].w/ms[0].h:0;
   ms.slice(1).forEach((m,i)=>{const r=m.w&&m.h?m.w/m.h:0;if(r&&r0&&Math.abs(r-igR(ms[0]))>0.02)out.push(`La foto ${i+2} tiene otra proporción: Instagram la recortará a la de la primera.`)});return out}
-function igPreviewHTML(it,net="instagram"){const ms=(it.originalMedia||[]).map(mediaById).filter(Boolean);const cap=String(it[net==="facebook"?"captionFb":"caption"]||"");const long=cap.length>125||cap.split("\n").length>2;
+/* Copia compatible: JPG de alta calidad; solo si la dueña lo pide, la revisa y la aprueba. El original no se toca. */
+const COPY_MAXPX=16e6;/* límite de imagen del iPhone para prepararla en el navegador */
+async function makeCopy(orig,{fit="none"}={}){const blob=await Store.getBlob(orig.ref);if(!blob)throw new Error("No se encontró el archivo original.");
+  let bm;try{bm=await createImageBitmap(blob,{imageOrientation:"from-image"})}catch(e){throw new Error(isHeic(orig)?"Este navegador no puede leer fotos HEIC. Abre Content HQ en tu iPhone (Safari) para preparar la copia.":"No se pudo leer la foto.")}
+  const W0=bm.width,H0=bm.height,r=W0/H0,t=Math.min(1.91,Math.max(0.8,r));let sx=0,sy=0,sw=W0,sh=H0,W=W0,H=H0,dx=0,dy=0,dw=W0,dh=H0;
+  if(fit!=="none"&&Math.abs(t-r)>0.001){if(fit==="crop"){if(r>t){sw=Math.round(H0*t);sx=Math.round((W0-sw)/2)}else{sh=Math.round(W0/t);sy=Math.round((H0-sh)/2)}W=dw=sw;H=dh=sh}
+    else{if(r>t){H=Math.round(W0/t);dy=Math.round((H-H0)/2)}else{W=Math.round(H0*t);dx=Math.round((W-W0)/2)}}}
+  const k=W*H>COPY_MAXPX?Math.sqrt(COPY_MAXPX/(W*H)):1;const cw=Math.round(W*k),ch=Math.round(H*k);
+  const c=document.createElement("canvas");c.width=cw;c.height=ch;const x=c.getContext("2d");x.fillStyle="#FFFFFF";x.fillRect(0,0,cw,ch);
+  x.drawImage(bm,sx,sy,sw,sh,dx*k,dy*k,dw*k,dh*k);if(bm.close)bm.close();
+  const out=await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error("No se pudo crear la copia.")),"image/jpeg",0.95));
+  return{blob:out,w:cw,h:ch,scale:k,fit:fit!=="none"&&Math.abs(t-r)>0.001?fit:"none"}}
+function copyDlg(it,i,done){const id=it.originalMedia[i];const m=mediaById(id);if(!m)return;const ratio=(it.pubNetworks||[]).includes("instagram")&&i===0&&igRatioBad(m);let made=null,fit=ratio?"pad":"none";
+  const f=dlgOpen("Copia compatible para publicar",`<p class="src">El original <b>${esc(m.name)}</b> (${fmtName(m)}${m.w?`, ${m.w}×${m.h}`:""}) no se modifica. Se crea una <b>copia JPG aparte</b>, solo para publicar, que debes revisar y aprobar.</p>
+   ${ratio?`<fieldset class="fmts"><legend>Proporción para Instagram</legend><label class="ck"><input type="radio" name="fit" value="pad" checked> Agregar márgenes blancos (no se pierde nada de la foto)</label><label class="ck"><input type="radio" name="fit" value="crop"> Recortar al centro</label></fieldset>`:""}
+   <button type="button" class="primary" id="cp_go">Preparar vista previa</button><p class="src" id="cp_st"></p><div class="rep-cmp" id="cp_out"></div>
+   <label class="chk"><input type="checkbox" name="ok" id="cp_ok"> Revisé la copia y apruebo usarla para publicar</label>`,
+   async g=>{if(!made){toast("Primero prepara la vista previa");return false}if(!g.elements.ok.checked){toast("Marca que revisaste y apruebas la copia");return false}
+     const base=String(m.name||"foto").replace(/\.[^.]+$/,"");const file=new File([made.blob],base+"-copia-publicacion.jpg",{type:"image/jpeg"});
+     const ref=await Store.putBlob(file);const sha=await sha256Hex(made.blob).catch(()=>"");
+     const cm={id:uid(),name:file.name,mime:"image/jpeg",size:made.blob.size,w:made.w,h:made.h,sha256:sha,tags:["copia-publicacion"],derivedFrom:{id:m.id,sha256:m.sha256,name:m.name},
+       transform:{format:"jpeg",quality:0.95,fit:made.fit,scale:+made.scale.toFixed(4)},rights:m.rights,credit:m.credit||"",ref,createdAt:nowISO()};
+     await Store.save("media",cm);S.media.push(cm);
+     it.pubCopies={...(it.pubCopies||{}),[id]:{mediaId:cm.id,approved:true,by:"owner",at:nowISO(),fit:made.fit,derivedSha:m.sha256}};
+     logIt(it,`Copia compatible aprobada para la foto ${i+1} (${fmtName(m)} → JPG${made.fit!=="none"?", "+(made.fit==="pad"?"márgenes":"recorte"):""})`);await touch(it,true);done()},{saveLabel:"Guardar copia aprobada",wide:true});
+  $$('input[name="fit"]',f).forEach(rb=>rb.onchange=()=>{fit=rb.value;made=null;$("#cp_out",f).innerHTML="";$("#cp_ok",f).checked=false});
+  $("#cp_go",f).onclick=async()=>{const st=$("#cp_st",f);st.innerHTML=`<span class="spin"></span>Preparando…`;$("#cp_ok",f).checked=false;
+    try{made=await makeCopy(m,{fit});const uo=await Store.url(m.ref).catch(()=>""),uc=URL.createObjectURL(made.blob);
+      st.textContent=made.scale<1?"La copia se reduce para que el iPhone pueda prepararla. Revísala con calma.":"";
+      $("#cp_out",f).innerHTML=`<figure><img data-cpo alt="Original"><figcaption><b>Original</b> · ${fmtName(m)} · ${m.w?`${m.w}×${m.h} px · `:""}${fmtKB(m.size||0)} · no cambia</figcaption></figure>
+       <figure><img src="${uc}" alt="Copia para publicar"><figcaption><b>Copia para publicar</b> · JPG · ${made.w}×${made.h} px · ${fmtKB(made.blob.size)}${made.fit==="pad"?" · márgenes blancos":made.fit==="crop"?" · recorte al centro":""}</figcaption></figure>`;
+      const io=$("[data-cpo]",f);noPreview(io,m);if(uo)io.src=uo}
+    catch(e){made=null;st.textContent=e.message||String(e)}}}
+function igPreviewHTML(it,net="instagram"){const ms=effMediaFor(it,net);const cap=String(it[net==="facebook"?"captionFb":"caption"]||"");const long=cap.length>125||cap.split("\n").length>2;
   const short=cap.split("\n").slice(0,2).join("\n").slice(0,125);
   return`<figure class="igp" aria-label="Vista previa como en Instagram"><div class="igp-h"><span class="igp-av" aria-hidden="true"><i style="background:#54C1FA"></i><i style="background:#EA4566"></i><i style="background:#FFD400"></i><i style="background:#7ED957"></i></span><b>${esc(BRAND.name)}</b><span class="igp-dot3" aria-hidden="true">•••</span></div>
   <div class="igp-media" style="aspect-ratio:${igR(ms[0]).toFixed(4)}"><div class="igp-track">${ms.map((m,i)=>`<div class="igp-slide"><img data-igm="${esc(m.id)}" alt="Foto ${i+1} de ${ms.length}" draggable="false"></div>`).join("")||`<div class="igp-slide igp-empty">Sin fotos</div>`}</div>
@@ -177,7 +225,7 @@ function igPreviewHTML(it,net="instagram"){const ms=(it.originalMedia||[]).map(m
   <figcaption class="igp-cap"><b>${esc(BRAND.name)}</b> <span class="igp-txt" data-full="0">${esc(long?short+"…":cap||"(sin descripción)")}</span></figcaption>
   ${long?`<button type="button" class="igp-mas">Ver descripción completa</button>`:""}</figure>`}
 function bindIgPreview(root,it,net="instagram"){const fig=$(".igp",root);if(!fig)return;const cap=String(it[net==="facebook"?"captionFb":"caption"]||"");
-  $$("[data-igm]",fig).forEach(img=>{const m=mediaById(img.dataset.igm);if(m)Store.url(m.ref).then(u=>{if(u)img.src=u}).catch(()=>{})});
+  $$("[data-igm]",fig).forEach(img=>{const m=mediaById(img.dataset.igm);noPreview(img,m);if(m)Store.url(m.ref).then(u=>{if(u)img.src=u}).catch(()=>{})});
   const tr=$(".igp-track",fig),n=$$(".igp-slide",fig).length;const upd=()=>{const i=Math.round(tr.scrollLeft/Math.max(1,tr.clientWidth));const c=$(".igp-count",fig);if(c)c.textContent=(i+1)+"/"+n;$$(".igp-dots i",fig).forEach((d,j)=>d.classList.toggle("on",i===j))};
   tr.addEventListener("scroll",()=>requestAnimationFrame(upd),{passive:true});
   const go=d=>tr.scrollBy({left:d*tr.clientWidth,behavior:"smooth"});const p=$(".igp-prev",fig),nx=$(".igp-next",fig);if(p)p.onclick=()=>go(-1);if(nx)nx.onclick=()=>go(1);
@@ -213,32 +261,42 @@ async function repGenerate(it){const s=await getSample();
    Fotos: Metricool solo acepta URLs públicas (o Google Drive/Dropbox); la subida está pendiente de decisión (docs/PROPUESTA-REPUBLICAR.md).
    Verificación: solo con la aprobación vigente de esta versión, fotos con la misma huella y fecha futura; después, getScheduledPosts. */
 const METRICOOL_SEND_ENABLED=false;
-function metricoolPayloads(it,{brandId="",mediaUrls=[]}={}){const nets=(it.pubNetworks||[]).filter(n=>REP_NETS.some(x=>x[0]===n));const groups=new Map();
-  for(const n of nets){const t=String(it[(REP_NETS.find(x=>x[0]===n)||[])[2]]||"");if(!groups.has(t))groups.set(t,[]);groups.get(t).push(n)}
-  const media=(it.originalMedia||[]).map((id,i)=>mediaUrls[i]||`(URL pública pendiente · foto ${i+1} · sha256 ${((mediaById(id)||{}).sha256||"").slice(0,12)})`);
-  return[...groups].map(([text,ns])=>({blogId:String(brandId||"(brandId de Metricool)"),date:String(it.pubAt||"")+":00",info:{text,media,providers:ns.map(network=>({network})),
-    publicationDate:{dateTime:String(it.pubAt||"")+":00",timezone:"America/Mexico_City"},autoPublish:true,draft:false,firstCommentText:"",shortener:false,descendants:[],mediaAltText:[],smartLinkData:{ids:[]},
+function metricoolPayloads(it,{brandId="",mediaUrls={},test=false}={}){const nets=(it.pubNetworks||[]).filter(n=>NET_L[n]);const groups=new Map();
+  for(const n of nets){const t=String(it[(REP_NETS.find(x=>x[0]===n)||[])[2]]||"");const ms=effMediaFor(it,n);const k=t+"|"+ms.map(m=>m.id).join(",");
+    if(!groups.has(k))groups.set(k,{text:t,ms,nets:[]});groups.get(k).nets.push(n)}
+  const when=test?"2030-12-31T10:00":String(it.pubAt||"");
+  return[...groups.values()].map(({text,ms,nets:ns})=>({blogId:String(brandId||"(brandId de Metricool)"),date:when+":00",info:{text:test?"PRUEBA TÉCNICA · NO PUBLICAR · "+text:text,
+    media:ms.map((m,i)=>mediaUrls[m.id]||`(URL temporal pendiente · ${m.name} · sha256 ${String(m.sha256||"").slice(0,12)})`),providers:ns.map(network=>({network})),
+    publicationDate:{dateTime:when+":00",timezone:"America/Mexico_City"},autoPublish:!test,draft:!!test,firstCommentText:"",shortener:false,descendants:[],mediaAltText:[],smartLinkData:{ids:[]},
     ...(ns.includes("instagram")?{instagramData:{type:"POST",isAiGenerated:false}}:{}),...(ns.includes("facebook")?{facebookData:{type:"POST"}}:{})},
-    approval:{rev:(it.approval||{}).rev||"",by:(it.approval||{}).by||""}}))}
+    files:ms.map(m=>({id:m.id,name:m.name,sha256:m.sha256,copyOf:(m.derivedFrom||{}).id||""})),approval:{rev:(it.approval||{}).rev||"",by:(it.approval||{}).by||""}}))}
 async function metricoolPreflight(it){const checks=[];const add=(ok,t)=>checks.push({ok,t});
   add(!!(it.approval&&it.approval.by==="owner"),"Aprobada por la dueña");
   add(!!(it.approval&&contentRev(it)===it.approval.rev),"La versión actual es exactamente la aprobada (huella "+((it.approval||{}).rev||"—")+")");
   const iss=approvalIssues(it,{source:"publicar"}).filter(x=>!/Modo de prueba/.test(x));add(!iss.length,iss.length?"Pendiente: "+iss.join(" "):"Fotos, permiso, descripciones, redes y fecha completos");
   for(const[i,id]of(it.originalMedia||[]).entries()){const m=mediaById(id);let ok=false;try{const b=m&&await Store.getBlob(m.ref);ok=!!(b&&m.sha256&&(await sha256Hex(b))===m.sha256)}catch(e){}
     add(ok,`Foto ${i+1} sin modificar (misma huella SHA-256)`)}
+  const copies=[...new Set((it.pubNetworks||[]).flatMap(n=>NET_L[n]?effMediaFor(it,n):[]).filter(m=>m.derivedFrom))];
+  for(const cm of copies){let ok=false;try{const b=await Store.getBlob(cm.ref);ok=!!(b&&cm.sha256&&(await sha256Hex(b))===cm.sha256)}catch(e){}add(ok,`Copia aprobada ${cm.name} sin cambios`)}
   add(!(typeof TEST_MODE!=="undefined"&&TEST_MODE),"No es modo de prueba");
   add(METRICOOL_SEND_ENABLED,"Envío a Metricool activado por la dueña (hoy: desactivado)");
   return checks}
 
 /* --- Recorte de Instagram: se muestra y la dueña decide; los archivos nunca se recortan en Content HQ --- */
-function repCropHTML(it){const bl=igBlockers(it),w=igWarnings(it);if((!w.length&&!bl.length)||!(it.pubNetworks||[]).includes("instagram"))return"";const ok=it.cropAck===finalMediaOf(it);
-  if(bl.length)return`<div class="panel rep-crop"><h2>Instagram no aceptaría estas fotos</h2>${bl.map(x=>`<p class="err" style="margin:0">${x}</p>`).join("")}
-   <p class="src">Content HQ no convierte ni recorta tus archivos. Corrige las fotos o quita Instagram en «Redes y fecha».</p><div class="row"><button type="button" id="re_full">${S.repFull?"Ver como recorta Instagram":"Ver fotos completas"}</button></div></div>`;
-  return`<div class="panel rep-crop"><h2>Recorte en Instagram</h2>${w.map(x=>`<p class="warn" style="margin:0">${esc(x)}</p>`).join("")}
-   <p class="src">Content HQ no recorta tus archivos. La vista previa muestra cómo los recortaría Instagram al publicarlos.</p>
-   <div class="row"><button type="button" id="re_full">${S.repFull?"Ver como recorta Instagram":"Ver fotos completas"}</button>
-   ${ok?`<span class="chip s-terminado">Aceptaste el recorte de Instagram</span><button type="button" id="re_crop_no">Cambiar decisión</button>`:`<button type="button" class="primary" id="re_crop">Acepto el recorte de Instagram</button>`}</div>
-   <p class="src">Si no lo aceptas, cambia el orden (la primera foto define el formato), quita la foto o publica solo en Facebook.</p></div>`}
+function repCropHTML(it){const nets=(it.pubNetworks||[]).filter(n=>NET_L[n]);const rows=[];
+  (it.originalMedia||[]).forEach((id,i)=>{const m=mediaById(id);if(!m)return;const fmtNets=nets.filter(n=>!fmtOkFor(n,m));const ratio=nets.includes("instagram")&&i===0&&igRatioBad(m);if(!fmtNets.length&&!ratio)return;
+    const c=(it.pubCopies||{})[id];const cm=c&&c.approved&&c.derivedSha===m.sha256&&mediaById(c.mediaId);const valid=cm&&(!ratio||c.fit!=="none");
+    const why=[fmtNets.length?`${fmtNets.map(n=>NET_L[n]).join(" y ")} no acepta ${fmtName(m)}`:"",ratio?"proporción fuera de 4:5 a 1.91:1 para Instagram":""].filter(Boolean).join(" · ");
+    rows.push(`<div class="rep-cp"><div><b>Foto ${i+1}</b> · ${esc(m.name)} <small>(${fmtName(m)}${m.w?`, ${m.w}×${m.h}`:""})</small><br><small>${esc(why)}</small></div>
+     ${valid?`<div class="row"><span class="chip s-terminado">Copia aprobada · ${esc(cm.w+"×"+cm.h)}${c.fit==="pad"?" · márgenes":c.fit==="crop"?" · recorte":""}</span><button type="button" data-cpmake="${i}">Rehacer copia</button><button type="button" data-cpdel="${i}">Quitar copia</button></div>`
+      :`<button type="button" class="primary" data-cpmake="${i}">Preparar copia compatible</button>`}</div>`)});
+  const w=(nets.includes("instagram")&&!netBlockers(it,"instagram").length)?igWarnings(it):[];const ok=it.cropAck===finalMediaOf(it);
+  if(!rows.length&&!w.length)return"";
+  return`<div class="panel rep-crop"><h2>Formato para cada red</h2>
+   ${rows.length?`<p class="src">Tus originales no se modifican. Solo se publica una copia si la revisas y la apruebas; si cambias o quitas una copia, la publicación vuelve a revisión.</p>${rows.join("")}`:""}
+   ${w.length?`${w.map(x=>`<p class="warn" style="margin:0">${esc(x)}</p>`).join("")}<p class="src">La vista previa muestra cómo recortaría Instagram las demás fotos al publicarlas.</p>
+    <div class="row">${ok?`<span class="chip s-terminado">Aceptaste el recorte de Instagram</span><button type="button" id="re_crop_no">Cambiar decisión</button>`:`<button type="button" class="primary" id="re_crop">Acepto el recorte de Instagram</button>`}</div>`:""}
+   <div class="row"><button type="button" id="re_full">${S.repFull?"Ver como recorta Instagram":"Ver fotos completas"}</button></div></div>`}
 /* --- Pantalla de la publicación: vista previa, descripción, redes, fecha y aprobación --- */
 function repApHTML(it){const iss=approvalIssues(it,{source:"republicar"});return`<h2>Aprobación</h2>${it.approval?`<div class="m-ok"><b>Aprobaste esta versión</b> el ${esc(fmtDT(it.approval.at))}: ${esc((it.pubNetworks||[]).map(n=>(REP_NETS.find(x=>x[0]===n)||[,n])[1]).join(" y "))} · ${esc(String(it.pubAt||"").replace("T"," "))} · huella ${esc(it.approval.rev)}.</div>
       <p class="src">Todavía no se programa: el envío a Metricool está desactivado. Si cambias algo, vuelve a revisión.</p><button type="button" id="re_unap">Quitar aprobación</button>`
@@ -249,7 +307,7 @@ function repEditor(main,it){const st=typeof mState==="function"?mState(it):"";co
   const ownP=r.basis==="propio";
   main.innerHTML=head(esc(it.title),`${ownP?"Publicación con tus fotografías originales":"Republicación con permiso"}${it.credit?" · fotos de "+esc(it.credit):""}. Borrador hasta que lo apruebes. Nada se programa desde aquí.`,`<span id="re_st">${st?stChip(st):""}</span><a class="btn" href="#nueva" id="re_new">+ Nueva publicación</a><a class="btn" href="#calendario">Calendario</a>`)+
   `<div class="rep-grid"><section><div class="row rep-pvtabs">${(it.pubNetworks||[]).length>1?REP_NETS.filter(([k])=>(it.pubNetworks||[]).includes(k)).map(([k,l])=>`<button type="button" data-pvnet="${k}" class="${k===net?"on":""}">Vista ${l}</button>`).join(""):""}</div>
-    <div id="re_pv" class="${S.repFull?"igp-full":""}">${igPreviewHTML(it,net)}</div>${(it.pubNetworks||[]).includes("instagram")?"":warn.map(w=>`<p class="warn" style="margin-top:8px">${esc(w)}</p>`).join("")}
+    <div id="re_pv" class="${S.repFull?"igp-full":""}">${igPreviewHTML(it,net)}</div>
     <div id="re_crop_box">${repCropHTML(it)}</div>
     <p class="src" style="text-align:center">Vista previa aproximada. Las fotos son los archivos originales, sin modificar.</p></section>
    <section class="rep-form">
@@ -296,9 +354,12 @@ function repEditor(main,it){const st=typeof mState==="function"?mState(it):"";co
   const cropBind=()=>{const box=$("#re_crop_box",main);if(!box)return;box.innerHTML=repCropHTML(it);
     const fl=$("#re_full",box);if(fl)fl.onclick=()=>{S.repFull=!S.repFull;route()};
     const c1=$("#re_crop",box);if(c1)c1.onclick=async()=>{it.cropAck=finalMediaOf(it);logIt(it,"La dueña aceptó el recorte de Instagram");await touch(it,true);route()};
-    const c0=$("#re_crop_no",box);if(c0)c0.onclick=async()=>{delete it.cropAck;await touch(it,true);route()}};cropBind();
+    const c0=$("#re_crop_no",box);if(c0)c0.onclick=async()=>{delete it.cropAck;await touch(it,true);route()};
+    $$("[data-cpmake]",box).forEach(b=>b.onclick=()=>copyDlg(it,+b.dataset.cpmake,route));
+    $$("[data-cpdel]",box).forEach(b=>b.onclick=async()=>{const id=it.originalMedia[+b.dataset.cpdel];const pc={...(it.pubCopies||{})};delete pc[id];it.pubCopies=pc;logIt(it,`Copia de la foto ${+b.dataset.cpdel+1} retirada (el archivo sigue en la Biblioteca)`);await touch(it,true);route()})};cropBind();
   $("#re_pre",main).onclick=async()=>{const out=$("#re_preout",main);out.innerHTML=`<span class="spin"></span>Comprobando…`;const ch=await metricoolPreflight(it);
-    out.innerHTML=`<ul class="rep-checks">${ch.map(c=>`<li class="${c.ok?"ok":"no"}">${c.ok?"✓":"✗"} ${esc(c.t)}</li>`).join("")}</ul><p class="src">Lo que se enviaría (no se envía):</p><pre class="mono">${esc(JSON.stringify(metricoolPayloads(it),null,2))}</pre>`}}
+    out.innerHTML=`<ul class="rep-checks">${ch.map(c=>`<li class="${c.ok?"ok":"no"}">${c.ok?"✓":"✗"} ${esc(c.t)}</li>`).join("")}</ul><p class="src">Lo que se enviaría (no se envía):</p><pre class="mono">${esc(JSON.stringify(metricoolPayloads(it),null,2))}</pre>
+    <p class="src">Prueba técnica propuesta (borrador en Metricool con fecha 31 dic 2030, sin publicación automática; no se ejecuta desde aquí):</p><pre class="mono">${esc(JSON.stringify(metricoolPayloads(it,{test:true}),null,2))}</pre>`}}
 
 VIEWS.republicar=main=>{const it=S.repItem?item(S.repItem):null;if(it&&isRepost(it))return repEditor(main,it);S.repItem=null;repWizard(main)};
 /* Ficha de inspiración: acceso directo */

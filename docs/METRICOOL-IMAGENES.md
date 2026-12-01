@@ -1,56 +1,90 @@
-# Cómo enviar las fotografías originales a Metricool (evaluación, 1 dic 2026)
+# Fotos originales, copias compatibles y envío a Metricool (versión 2, 1 dic 2026)
 
-**Estado:** evaluación. No se activó ninguna conexión ni se modificó ningún servicio.
+**Estado:** diseño y pruebas locales. No se activó ninguna conexión, no se hizo público ningún archivo y no se modificó ningún servicio.
 
-## Lo que ya sabemos (con evidencia)
+## 1. Originales y copias (implementado en la rama)
 
-| Hecho | Fuente |
-|---|---|
-| Metricool solo acepta medios como **URL pública que no caduque**, salvo que los **copie a sus servidores** en el momento de programar (`saveExternalMediaFiles` o el endpoint `normalize`). Si no los copia, los enlaces privados o temporales se ignoran y la publicación queda **sin fotos**. | Guía oficial de la API de Metricool (help.metricool.com, «Basic Guide for API Integration», 20 nov 2026) |
-| El conector de Metricool en claude.ai acepta URLs públicas, y Google Drive o Dropbox si Drive está **vinculado en la cuenta de Metricool**. | Descripción de la herramienta `createScheduledPost` |
-| El 30 nov, Metricool copió el video A2 desde un **enlace firmado temporal de Supabase** y lo publicó. El archivo descargado era idéntico (SHA-256). | `engine/reels/publicacion/PUBLICACION.md` |
-| Instagram (API oficial) **solo acepta JPG**, y la foto de un post debe estar entre **4:5 y 1.91:1**. Fuera de ese rango, la rechaza. Además, Instagram recomprime todas las fotos al publicarlas, con cualquier opción. | Meta for Developers, «Content Publishing» e «IG User Media» |
-| Supabase gratis: 1 GB de archivos y 5 GB de transferencia al mes. **Un proyecto gratis se pausa tras 1 semana sin actividad.** Pro: 25 USD al mes. | supabase.com/pricing y guías de precios 2026 |
-| Los archivos del Artifact (`/_blob/…`) son privados de tu sesión de claude.ai. Metricool no podría leerlos. | Diseño del Artifact privado (falta confirmarlo con una prueba) |
+- **Subida:** JPG, PNG y HEIC, desde el iPhone o la computadora. El **original se guarda tal cual**, con su huella SHA-256, y nunca se cambia.
+- **Qué acepta cada red** (APIs oficiales):
 
-## Comparación
+  | Red | Formatos | Proporción |
+  |---|---|---|
+  | Instagram | Solo **JPG** | Primera foto entre 4:5 y 1.91:1 |
+  | Facebook | JPG o PNG | — |
 
-| | **A. Supabase Storage** (bucket privado + función `content-hq-media`, ya existe) | **B. Google Drive** (tu conector de Drive en claude.ai + Drive vinculado en Metricool) | **C. Opciones de Metricool** |
-|---|---|---|---|
-| **Seguridad y privacidad** | ⭐ La mejor. Bucket privado y enlaces firmados de 15 a 30 minutos. La función no lista, no borra ni sobrescribe. La llave maestra nunca sale de Supabase. | Buena si Metricool lee el archivo **sin enlace público**: hay que probarlo. Si exige «cualquiera con el enlace», el archivo queda público hasta que se borre. Metricool recibe acceso OAuth a tu Drive. | `normalize` igual necesita una URL pública. La app de Metricool en el iPhone sube fotos de forma privada, pero **a mano**. |
-| **Costos** | Gratis hasta ~1 GB (~300 fotos de 3 MB) si se borran o vacían periódicamente. **Riesgo:** el plan gratis se pausa con 1 semana sin uso. Pro: 25 USD al mes. | Gratis: usa los 15 GB de tu cuenta de Google. | Incluido en tu plan de Metricool. |
-| **Originales** | Idénticos, byte por byte (probado). | Idénticos si se suben sin conversión (`disableConversionToGoogleType`). | Idénticos al subirlos a la app. |
-| **Desde el iPhone, sin Claude Code** | ❌ **Hoy no.** Alguien de confianza tiene que tener la clave para subir: hoy es Claude Code. Para hacerlo solo desde el teléfono haría falta un **proceso automático en la nube** que ejecute tus aprobaciones, y eso hoy está prohibido por tu regla. | ✅ **Sí.** La página sube las fotos a tu Drive con tu conector y programa con tu conector de Metricool. Todo pasa al tocar un botón. | Solo a mano en la app de Metricool. Duplica trabajo. |
-| **Enlaces estables** | Los enlaces son temporales a propósito. Funcionan porque Metricool copia el archivo al programar (probado con A2). La verificación debe confirmar que la publicación quedó **con fotos**. | Estables mientras el archivo exista en Drive. | No aplica. |
-| **Permisos y credenciales** | `CONTENT_HQ_KEY`, guardada como secreto de red del entorno de Claude y como secreto de la función. Propuesta pendiente: separar la clave de subir de la de publicar. | Sin claves: solo los conectores OAuth de claude.ai, que puedes revocar desde Configuración. La página declararía solo las herramientas necesarias de Drive y Metricool. Hay que vincular Drive en Metricool una vez. | Tu sesión de Metricool. |
+- **Cuando una red necesita otro formato o proporción:**
+  1. Content HQ lo bloquea antes de aprobar.
+  2. Ofrece **«Preparar copia compatible»**: una copia JPG aparte (calidad 95). Para la proporción eliges «márgenes blancos» (no se pierde nada) o «recorte al centro».
+  3. Muestra el **original y la copia, lado a lado**, con formato y tamaño.
+  4. La copia solo se guarda si marcas **«Revisé la copia y apruebo usarla para publicar»**.
+- **Cómo se guarda la copia:** como archivo aparte en la Biblioteca (`copia-publicacion`), ligada a su original (`derivedFrom` con la huella del original). No aparece al elegir fotos.
+- **Qué se publica en cada red:** el original si es compatible; si no, la copia aprobada. Por ejemplo, un PNG va a Instagram como copia JPG y a Facebook como PNG original.
+- **Aprobación:** la huella incluye las copias (`pubCopies`). Rehacer o quitar una copia anula la aprobación y la publicación vuelve a revisión.
+- **Límites conocidos:**
+  - **HEIC:** Safari en el iPhone puede leerlo para preparar la copia. Chrome en la computadora no, y Content HQ te pide hacerlo desde el iPhone.
+  - **Fotos muy grandes:** por encima de 16 megapíxeles (como las de 48 MP del iPhone), la copia se reduce porque Safari no puede procesar imágenes más grandes, y se avisa en la vista previa. Instagram de todos modos publica a un máximo de 1440 px.
+  - **Almacenamiento en la nube:** falta comprobar si los archivos HEIC se guardan en el almacenamiento del Artifact. Si no, quedan solo en ese dispositivo y Content HQ lo indica.
 
-**Descartadas:**
+## 2. Almacenamiento para enviar a Metricool: comparación
 
-- **Archivos del Artifact:** son privados; Metricool no puede leerlos.
-- **Shopify Files:** regla del proyecto, nunca escribir en Shopify.
-- **Dropbox:** no hay conector disponible y sería igual que Drive.
+**Hechos de partida:**
 
-## Recomendación técnica
+- Metricool solo usa una **URL que pueda leer en ese momento**.
+- Si **copia el archivo a sus servidores** al programar, un enlace temporal basta. Así funcionó el Reel A2 el 30 nov con un enlace firmado de Supabase.
+- Si no lo copia, la publicación queda **sin fotos**. Por eso siempre hay que verificar.
 
-**1. Objetivo: B (Google Drive), con tres condiciones.**
+| Criterio (tu prioridad) | **Google Drive + Metricool** | **Supabase Storage + enlaces temporales + función del lado del servidor** |
+|---|---|---|
+| **Seguridad** | Metricool necesita acceso OAuth a tu Drive. Si no puede leer el archivo privado, habría que compartirlo con enlace público. | ⭐ Bucket **privado**, sin reglas de acceso público. Enlaces firmados de minutos. La llave maestra nunca sale de Supabase. Nada se hace público. |
+| **Automatización desde el iPhone** | Posible con tu conector de Drive, pero **depende del espacio de tu Drive** (ya ha fallado). | Posible si Content HQ puede hablar con la función de Supabase (prueba T0). Si no, con un conector propio en claude.ai (ver abajo). |
+| **Costo** | Gratis mientras haya espacio. | Gratis hasta 1 GB de archivos y 5 GB de transferencia al mes; ~300 fotos de 3 MB si se limpian. **El plan gratis se pausa tras 1 semana sin uso.** Pro: 25 USD al mes. |
+| **Mantenimiento** | Bajo, pero los archivos se acumulan en tu Drive. | Una función y un bucket que ya existen y están probados, más una limpieza programada. |
+| **Originales** | Idénticos. | Idénticos (probado con SHA-256). |
+| **Credenciales** | Conectores OAuth de claude.ai. | La página no guarda ninguna llave fija. Tu inicio de sesión en Supabase (código por correo) o el conector propio autoriza cada subida. La llave `service_role` solo vive en Supabase. |
 
-Es la única opción que funciona completa desde el iPhone, sin Claude Code, sin claves en ningún lado y sin crear un proceso automático. Solo se adopta si pasan estas pruebas controladas, que hoy no están autorizadas y no publican nada:
+**Recomendación: Supabase Storage con procesamiento del lado del servidor. Google Drive no se usa de forma automática.**
 
-1. **T1.** Que la página pueda subir un JPG de 3 a 8 MB a tu Drive con el conector. Es un límite de tamaño por verificar.
-2. **T2.** Que Metricool tome el archivo de Drive **sin enlace público**, en un **borrador** de Metricool con fecha lejana (`draft: true`), y lo copie a sus servidores. Luego se borra ese borrador, también con tu autorización.
-3. **T3.** Que la verificación confirme que el borrador quedó **con las fotos**.
+### Cómo funcionaría de forma segura (diseño)
 
-Si Metricool exigiera un enlace público, se usaría solo durante segundos: compartir, programar (Metricool copia) y mandar el archivo a la papelera de inmediato. Así nunca queda un enlace público abierto.
+1. **Subir.** Content HQ pide a la función `content-hq-media` (versión 2) un enlace temporal **de subida**, solo para la carpeta `programar/AAAA-MM-DD/<id>/`, y sube el archivo exacto: el original o la copia aprobada.
+   - **Quién lo autoriza:** tu sesión de Supabase. Inicias sesión una vez con un código que llega a tu correo, y la función solo acepta tu usuario.
+   - **Si la página no puede conectarse a Supabase** (prueba T0), el plan B es instalar la misma función como **conector propio** en claude.ai, que la página usa igual que Metricool.
+2. **Comprobar.** La función compara la huella SHA-256 del archivo subido con la que le manda Content HQ. Si no coincide, lo rechaza.
+3. **Leer.** Pide un enlace firmado **de lectura** de 2 horas para cada foto, en el orden aprobado.
+4. **Programar.** Con tu conector de Metricool, `createScheduledPost` lleva exactamente lo aprobado: fotos y orden por red, caption por red, redes y fecha y hora (`America/Mexico_City`). Va con `autoPublish: true` solo para esa publicación.
+5. **Verificar.** `getScheduledPosts` confirma la fecha, las redes, el texto y que **las fotos ya están en los servidores de Metricool**, no en el enlace temporal. Si falta algo, la pieza queda «No confirmado» y no se reintenta sola.
+6. **Limpiar.**
+   - **Nunca se borra un archivo temporal antes de que Metricool confirme que lo importó y que la publicación salió.**
+   - La función solo borraría archivos de `programar/` cuyo post ya aparezca como publicado.
+   - Una limpieza de respaldo borraría lo que tenga más de 30 días.
 
-**2. Respaldo: A (Supabase).**
+## 3. Prueba técnica que no publica contenido real (preparada, no ejecutada)
 
-- Ya está probado y es el más privado.
-- Para uso diario desde el iPhone necesita que **decidas** si permites un proceso en la nube que solo ejecute pedidos con aprobación válida (`publishRequestValid`). Hoy `AGENTS.md` lo prohíbe.
-- Hay que resolver la pausa del plan gratis: pasar a Pro (25 USD al mes) o aceptar que a veces falle tras una semana sin uso.
+**Objetivo:** confirmar que Metricool copia fotos desde un enlace temporal de Supabase y que se puede verificar, sin publicar nada.
 
-**3. En cualquier opción:**
+| Paso | Qué hace | Riesgo |
+|---|---|---|
+| 1 | Sube a `pruebas/` del bucket privado **una imagen sintética de prueba** (no es una foto tuya), con la función actual. | Ninguno: el bucket es privado. |
+| 2 | Crea **un borrador** en Metricool, marca 5049598: `draft: true`, `autoPublish: false`, fecha **31 dic 2030 10:00**, texto «PRUEBA TÉCNICA · NO PUBLICAR», Instagram y Facebook. | Un borrador **nunca se publica**. |
+| 3 | Lee el borrador con `getScheduledPosts` y comprueba que las fotos ya están en Metricool. | Solo lectura. Si los borradores no aparecen en esa consulta, también aprendemos eso. |
+| 4 | **No se borra nada.** El conector de Metricool no tiene herramienta para borrar, así que el borrador lo borras tú en Metricool cuando quieras. La imagen de prueba queda en `pruebas/`. | — |
 
-- Solo fotos JPG para Instagram.
-- Primera foto entre 4:5 y 1.91:1. Content HQ ya lo bloquea antes de aprobar.
-- Antes de enviar, `metricoolPreflight`: tu aprobación vigente y la misma huella SHA-256 de cada foto.
-- Después de enviar, `getScheduledPosts` para confirmar la fecha, las redes y que tiene fotos.
+**Lo que generas en `metricoolPayloads(item,{test:true})`** se ve en la pantalla de la publicación: Metricool › «Comprobar sin enviar».
+
+## 4. Qué permisos se necesitan
+
+- **Para la prueba técnica (paso 3):**
+  - tu autorización para crear **1 borrador** en Metricool;
+  - tu autorización para subir **1 imagen sintética** a `pruebas/` en Supabase, con la clave que ya existe.
+
+  No cambia nada en Content HQ ni en tus credenciales.
+- **Para programar desde Content HQ (después):**
+  1. **Página de Content HQ:** agregar a su lista de permisos de Metricool `createScheduledPost` y `getScheduledPosts` (y `getBestTimeToPostByNetwork`, de solo lectura). Tú lo aceptas la primera vez y puedes retirarlo desde el menú de permisos del Artifact.
+  2. **Supabase:**
+     - función `content-hq-media` v2 con tu inicio de sesión (o el conector propio);
+     - carpeta `programar/`;
+     - comprobación de huella;
+     - limpieza segura.
+
+     Necesita tu autorización para desplegarla, y nada se hace público.
+  3. **Reglas del proyecto:** actualizar `AGENTS.md` y `docs/PUBLICACION-SEGURA.md`. Content HQ solo podrá programar una pieza con `publishRequestValid` y un toque tuyo. **No se activa ninguna publicación automática general.**

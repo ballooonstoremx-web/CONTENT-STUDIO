@@ -30,8 +30,15 @@ class RepublicarStructureTests(unittest.TestCase):
 
     def test_originals_never_redrawn(self):
         self.assertNotIn("renderDesign(", SRC)
-        self.assertNotIn("toBlob(", SRC)
         self.assertNotIn("toDataURL(", SRC)
+        # La única imagen generada es la copia compatible (makeCopy), que se guarda aparte como «copia-publicacion»
+        self.assertEqual(SRC.count("toBlob("), 1)
+        start = SRC.index("async function makeCopy(")
+        self.assertLess(start, SRC.index("toBlob("))
+        self.assertLess(SRC.index("toBlob("), SRC.index("function copyDlg("))
+        self.assertIn('tags:["copia-publicacion"]', SRC)
+        for forbidden in ["originalMedia[i]=", "originalMedia.splice(i,1,", "it.originalMedia=[cm", "m.ref=ref"]:
+            self.assertNotIn(forbidden, SRC, forbidden)
 
 
 class RepublicarBrowserTests(unittest.TestCase):

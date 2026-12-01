@@ -95,7 +95,7 @@ async function editorFlow(page, id, label) {
   await page.locator("summary", { hasText: "Metricool" }).click(); await page.click("#re_pre"); await page.waitForTimeout(1200);
   const pre = await page.locator("#re_preout").innerText();
   ok(/✓ Foto 1 sin modificar/.test(pre) && /✓ Foto 2 sin modificar/.test(pre) && /✓ La versión actual es exactamente la aprobada/.test(pre) && /✗ Envío a Metricool activado/.test(pre), "Comprobación sin enviar: aprobación vigente, fotos sin modificar y envío desactivado");
-  ok(/URL pública pendiente/.test(pre) && /"network": "instagram"/.test(pre) && /"network": "facebook"/.test(pre) && await page.evaluate(() => METRICOOL_SEND_ENABLED === false), "Muestra lo que se enviaría, sin enviarlo");
+  ok(/URL temporal pendiente/.test(pre) && /"network": "instagram"/.test(pre) && /"network": "facebook"/.test(pre) && await page.evaluate(() => METRICOOL_SEND_ENABLED === false), "Muestra lo que se enviaría, sin enviarlo");
   // Calendario, ficha y editor de diseño
   ok(await page.evaluate(id => { S.fichaId = id; location.hash = "#hoy"; location.hash = "#ficha"; return true; }, id) && (await page.waitForTimeout(800), /Republicación con permiso/.test(await page.locator("main").innerText())), "Desde el Calendario o la ficha se abre esta misma pantalla");
   await page.evaluate(() => { location.hash = "#carrusel"; }); await page.waitForTimeout(700);

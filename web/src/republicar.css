@@ -62,3 +62,11 @@
 .rep-libn:empty{display:none}
 .rep-crop{margin-top:10px;border-color:var(--focusline);background:var(--focus)}
 .igp-full .igp-slide img{object-fit:contain;background:#fafafa}
+/* Copias compatibles por red */
+.rep-cp{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.rep-cp small{color:var(--muted)}
+.rep-cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.rep-cmp figure{margin:0;display:grid;gap:6px}.rep-cmp img{width:100%;max-height:50vh;object-fit:contain;background:var(--surface2);border:1px solid var(--line);border-radius:10px}
+.rep-cmp figcaption{font-size:.8rem;color:var(--muted)}
+.rep-noprev{display:grid;place-items:center;text-align:center;font-size:.72rem;color:var(--muted);background:var(--surface2);border-radius:8px;min-height:64px;padding:6px}
+.igp-slide .rep-noprev{height:100%;border-radius:0}

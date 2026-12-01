@@ -1,38 +1,41 @@
-# Integrar «+ Nueva publicación» en el Content HQ que usas (plan, 1 dic 2026)
+# Actualización segura del Content HQ que usas (plan, 1 dic 2026)
 
-**Estado:** plan. No se modificó el Artifact publicado ni tus datos.
+**Objetivo:** una sola versión oficial. Al terminar quedan **un enlace** (el Artifact de siempre) y **una rama** (`claude/content-hq-mvp`). Las demás ramas quedan solo como respaldo histórico.
 
-## De dónde a dónde
+## Qué se publicaría
 
-- **Versión publicada hoy:** `1796083204-eb2a`. Comprobado el 1 dic: no cambió. Su respaldo exacto está en `claude/recovery-content-hq-1dic` (`3eb0d3d`).
-- **Versión nueva:** `claude/content-hq-republicar`. **Suma** todo lo anterior, sin quitar nada:
+`claude/content-hq-republicar` reúne todo, sin quitar nada:
 
-| Commit | Qué agrega |
+| Versión | Qué agrega |
 |---|---|
-| `b36c69a` | Aprobación única con huella, publicación segura, ZIP de Reels corregido y motor de Reels |
-| `ce2f233` | Versión para iPhone: barra inferior, Inicio, Reels, Comparar y agenda |
+| `eb2a` (publicada hoy) | Todas tus pantallas actuales |
+| `b36c69a` | Aprobación única, publicación segura y ZIP de Reels corregido |
+| `ce2f233` | Versión para iPhone |
 | `508c00f` | Republicar con permiso |
-| `2c16dc2` | «+ Nueva publicación» y «Subir mis fotografías» |
-| siguiente | Reglas de Instagram: solo JPG y proporción de la primera foto |
+| `2c16dc2` | «+ Nueva publicación» |
+| `51cbea2` | Reglas de Instagram |
+| siguiente | Fotos JPG, PNG y HEIC, con copias compatibles aprobadas por ti |
 
-Las pruebas `test_build`, `test_recuperado*` y `movil` comprueban que siguen todas las pantallas publicadas (37 vistas) y que el escritorio no cambia.
+Las pruebas comprueban que siguen las 37 pantallas publicadas, los Reels (Publicar video, Comparar, Estilos y Aprendizaje), Inspiración y Calendario, y que el escritorio no cambió.
 
-## Compatibilidad con tus datos reales
+## Tus datos
 
-- **Mismas colecciones de datos.** Solo hay **campos nuevos** en las tarjetas (`originalMedia`, `rights`, `pubNetworks`, `pubAt`, `cropAck`, `origin`) y en la Biblioteca (`sha256`, `rights`, `usedIn`). No hace falta migrar nada.
-- **Huellas de aprobación:** los campos nuevos solo cuentan si existen. Las piezas ya creadas conservan su huella.
-- **Piezas aprobadas con el sistema anterior** (`approved` / `terminado` sin huella): se respetan tal cual.
-- **Permisos de la página:** los mismos que hoy (`assets`, `db`, `downloads`, `mcp` de solo lectura y `sample` con imágenes). Al volver a publicar sin tocar `capabilities`, se conservan. **No hace falta ningún permiso nuevo** hasta el envío a Metricool.
+- **Dónde viven:** en la base de datos del Artifact (inspiraciones, Reels, tarjetas, Biblioteca, ajustes). **Volver a publicar en el mismo enlace no los toca.**
+- **Qué cambia:** solo se agregan campos nuevos. No hace falta migrar nada, no se borra ni se renombra nada.
+- **Aprobaciones:** las piezas ya aprobadas conservan su estado. Las aprobadas con el sistema anterior se respetan tal cual.
+- **Permisos de la página:** los mismos de hoy, que se conservan al publicar sin tocar `capabilities`. Los de Metricool para programar se agregan después, solo con tu autorización.
 
 ## Pasos (cada uno con tu autorización)
 
-1. **Revisión:** Pull Request en borrador de `claude/content-hq-republicar` hacia `claude/content-hq-mvp`, sin fusionar hasta que lo apruebes.
-2. **Antes de publicar:** leer el Artifact publicado. Si cambió desde `eb2a`, respaldarlo en una rama `claude/recovery-*` nueva y llevar sus cambios a `web/src`.
-3. **Construir y probar:** `python3 web/src/build.py` desde el commit aprobado, suite completa y vista previa para ti.
-4. **Publicar en el mismo enlace:** tus datos viven con el Artifact y no se tocan.
-5. **Prueba en tu iPhone con tus datos reales, sin aprobar ni programar nada:** Inicio, Calendario, una ficha y «+ Nueva publicación» hasta antes de crear.
-6. **Si algo falla:** volver a publicar el respaldo `3eb0d3d`. Los datos siguen compatibles porque solo se agregaron campos.
+1. **Respaldo de tus datos.** En Content HQ › **Respaldo** › Exportar, descargas una copia completa. Yo, por mi parte, leo las colecciones solo para contar cuántos registros hay, sin modificar nada ni guardar tus datos en Git.
+2. **Revisión del código.** Pull Request en borrador de `claude/content-hq-republicar` hacia `claude/content-hq-mvp`.
+3. **Vista previa funcional.** Para computadora y iPhone, con datos de ejemplo (nunca tus datos reales), y suite completa de pruebas.
+4. **Comprobar lo publicado.** Leer el Artifact. Si ya no es `eb2a`, respaldarlo en `claude/recovery-*` y llevar sus cambios a `web/src` antes de seguir.
+5. **Fusionar y publicar.** Fusionar el Pull Request (con tu aprobación) y volver a publicar el Artifact **en el mismo enlace**, construido desde `claude/content-hq-mvp`.
+6. **Comprobar con tus datos.** Abrir el Artifact y contar de nuevo los registros: deben ser los mismos. Revisas en tu iPhone Inicio, Calendario, Inspiración, Reels y «+ Nueva publicación», sin aprobar nada.
+7. **Si algo falla:** volver a publicar la versión anterior (respaldo `3eb0d3d`). Tus datos siguen ahí y son compatibles.
 
-## Uso diario en el iPhone
+## Después
 
-Abre el enlace del Artifact en Safari, con tu sesión de claude.ai, y toca Compartir › «Agregar a pantalla de inicio». Content HQ queda como un ícono, con tus datos reales y acceso privado.
+- Todo cambio nuevo sale de `claude/content-hq-mvp`, pasa pruebas y vista previa, y se publica en el mismo enlace. **No más versiones paralelas.**
+- **En el iPhone:** Safari › el enlace del Artifact › Compartir › «Agregar a pantalla de inicio».

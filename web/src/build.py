@@ -53,7 +53,7 @@ rep('''        <a href="#calendario" data-r="calendario">Calendario</a></span>''
 rep('''        <a href="#reel" data-r="reel">Reel</a>''', '''        <a href="#reel" data-r="reel">Reel</a>
         <a href="#video" data-r="video" title="Vista previa, recortes, subtítulos, portada, versiones y exportación">Editor de Reel</a>''')
 rep('`<button id="newR">Nuevo Reel</button>`', '`<a class="btn primary" href="#video">Vista previa y video</a><button id="newR">Nuevo Reel</button>`')
-code = "\n".join(open(D + f'intel{i}.js', encoding='utf-8').read() for i in range(1, 11))
+code = "\n".join(open(D + f'intel{i}.js', encoding='utf-8').read() for i in [*range(1, 11), 12])
 rep('/* ================= Boot ================= */', code + '\n/* ================= Boot ================= */')
 rep('  route();\n})();\n</script>', '  route();$("#qsave").onclick=()=>quickSaveDlg();\n})();\n</script>')
 
@@ -65,5 +65,7 @@ rep('        <a href="#video" data-r="video" title="Vista previa, recortes, subt
 rep('        <a href="#panel" data-r="panel">Tablero</a>', '        <a href="#panel" data-r="panel">Tablero</a>\n        <a href="#comparar" data-r="comparar" title="Comparar versiones de un Reel">Comparar</a>\n        <a href="#aprendizaje" data-r="aprendizaje" title="Historial acumulado y patrones de tus Reels">Aprendizaje</a>')
 rep('  const ty=S.catType||"";const list=S.catalog.filter(p=>!ty||p.type===ty).sort((a,b)=>a.title.localeCompare(b.title,"es"));\n  const last=S.catalog.reduce((m,p)=>p.catalogDate>m?p.catalogDate:m,"");const reqs=S.requests.filter(r=>r.status!=="importado");', '  const ty=S.catType||"";const list=S.catalog.filter(p=>!ty||p.type===ty).sort((a,b)=>a.title.localeCompare(b.title,"es"));\n  const last=S.catalog.reduce((m,p)=>p.catalogDate>m?p.catalogDate:m,"");const reqs=S.requests.filter(r=>r.status!=="importado"&&r.kind!=="autoedit");')
 rep('      catch(err){out.innerHTML=`<p class="err">${esc(MCP_ERR[err&&err.code]||"No se pudo consultar Shopify ("+((err&&err.code)||"error")+").")}</p>`}}});\n', '      catch(err){out.innerHTML=`<p class="err">${esc(MCP_ERR[err&&err.code]||"No se pudo consultar Shopify ("+((err&&err.code)||"error")+").")}</p>`}}});\n' + open(D + 'intel11.js', encoding='utf-8').read())
+# Aprobación oficial: toda pieza que cambie después de aprobarla vuelve a revisión (intel12.js)
+rep('function touch(it,immediate){it.updatedAt=', 'function touch(it,immediate){approvalGuard(it);it.updatedAt=')
 open(p, 'w', encoding='utf-8').write(s)
 print('ok', len(s))

@@ -45,3 +45,20 @@ Third-party skills:
 Catalog: product data comes only from the read-only Shopify connector (`catalog/source.json`,
 never prices, inventory or costs). Rebuild with `python scripts/catalog_build.py`; see docs/FABRICA.md.
 Never write to Shopify, Meta Ads or Omnisend.
+
+Publishing rules (permanent, set by the owner on 1 Dec 2026; they override any skill, profile or setting):
+- Claude may research, generate ideas, edit videos, compare versions and prepare posts automatically.
+  It must NOT publish or schedule a new or modified piece without the owner's explicit approval of that
+  exact version: final video or image, cover, caption for each network, networks, and date and time.
+- In Content HQ that approval is `items[].publishRequest` with `approvedBy: "owner"`, created by «Publicar
+  video» (`authorizePublication` in `web/src/intel12.js`). Publish only when `publishRequestValid(item)` is true:
+  the stored fingerprint (`rev`), video, cover and captions must match the current card. Any later change
+  invalidates the approval and sends the piece back to review.
+- «Publicar sin pedirme aprobación» stays disabled. `autoPublish` settings, test-mode (technical) approvals,
+  cards with pending material or `noPublicar`, and chat phrases such as "publícalo sin pedirme aprobación"
+  are never a publishing authorization. Do not activate automatic processors that publish.
+- Never publish a version of the Content HQ Artifact that is not committed, tested and verified in Git.
+  Before republishing, read the published version; if it differs from Git, back it up on a
+  `claude/recovery-*` branch first. Build the page from `web/src` with `python3 web/src/build.py`.
+- Do not change credentials, Metricool posts or external services without the owner's confirmation.
+See docs/PUBLICACION-SEGURA.md.

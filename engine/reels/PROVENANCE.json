@@ -1,0 +1,113 @@
+{
+ "origen": {
+  "repositorio": "ballooonstoremx-web/balloon-store-designer",
+  "rama": "main",
+  "commit": "670387398a050665036b70a0dc32366d3c7768ab",
+  "nota": "Incluye las ramas claude/bold-dirac-bqyyw1 (PR #1 y #2). El original no se modificó."
+ },
+ "copiado": "2026-12-01",
+ "archivos": [
+  {
+   "ruta": "engine/reels/motor/auto_edit.py",
+   "origen": "content/reels/motor/auto_edit.py",
+   "sha256": "c1239687f58737b92142881c71d81bd61f775b42b6d6d92e94332a1ff0aad7fc",
+   "bytes": 15637,
+   "copia": "idéntica"
+  },
+  {
+   "ruta": "engine/reels/motor/render.py",
+   "origen": "content/reels/motor/render.py",
+   "sha256": "ba1ce80b0249f3b721f12d498087c50579c774e913c7f9ddea199c2bb1ea5ce6",
+   "bytes": 19397,
+   "copia": "idéntica"
+  },
+  {
+   "ruta": "engine/reels/motor/audio.py",
+   "origen": "content/reels/motor/audio.py",
+   "sha256": "b98d2a0f4cbc9f5af79add7924bd6e928ab19737e3d53ce9a8bfa6c4cccdc803",
+   "bytes": 10329,
+   "copia": "idéntica"
+  },
+  {
+   "ruta": "engine/reels/motor/check_overlap.py",
+   "origen": "content/reels/motor/check_overlap.py",
+   "sha256": "f8af20d167e63fc46f5bc014bee81bb8ed8f83a3a9ea755225480acf7aa2db18",
+   "bytes": 4017,
+   "copia": "idéntica"
+  },
+  {
+   "ruta": "engine/reels/motor/pipeline.py",
+   "origen": "content/reels/motor/pipeline.py",
+   "sha256": "5ca7b43214b39f34dd2095415b12c29312e27ade7413dfe19d562689bce5dcfe",
+   "bytes": 5712,
+   "copia": "idéntica"
+  },
+  {
+   "ruta": "engine/reels/motor/setup.sh",
+   "origen": "content/reels/motor/setup.sh",
+   "sha256": "555fa854d18c945a602e0fc9a8b66cba64533e73de20e59117d3e807182d1efb",
+   "bytes": 1828,
+   "copia": "idéntica"
+  },
+  {
+   "ruta": "engine/reels/motor/README.md",
+   "origen": "content/reels/motor/README.md",
+   "sha256": "ca8ac1c7bc9770ddeaba27f08375767ea1834941137d349884d941c4ef5166b9",
+   "bytes": 3387,
+   "copia": "idéntica"
+  },
+  {
+   "ruta": "engine/reels/estilos/estilos.json",
+   "origen": "content/reels/estilos/estilos.json",
+   "sha256": "3af39e27fdace505defe154d78176e9af40fbb20b94bfe96c14d7fa4e85b38af",
+   "bytes": 6185,
+   "copia": "idéntica"
+  },
+  {
+   "ruta": "engine/reels/publicacion/subir_media.py",
+   "origen": "content/reels/motor/subir_media.py",
+   "sha256": "f85cdbad2c05697383729da4bdb047a36ea137aecd631a5b150e146f7573f6e0",
+   "bytes": 2427,
+   "copia": "idéntica"
+  },
+  {
+   "ruta": "engine/reels/publicacion/PUBLICACION.md",
+   "origen": "content/reels/motor/PUBLICACION.md",
+   "sha256": "f8bad393e33f476601ed48075153c9491626acc6e187740008b2682d2a035273",
+   "bytes": 4863,
+   "copia": "idéntica"
+  },
+  {
+   "ruta": "engine/reels/publicacion/supabase/content_hq_media_bucket.sql",
+   "origen": "supabase/content_hq_media_bucket.sql",
+   "sha256": "0a1dbceaa3a3ae6cfb0753cc2c9c13578703fca08e6ff6c154cfda24fbc6ecf0",
+   "bytes": 523,
+   "copia": "idéntica"
+  },
+  {
+   "ruta": "engine/reels/publicacion/supabase/functions/content-hq-media/index.ts",
+   "origen": "supabase/functions/content-hq-media/index.ts",
+   "sha256": "e0be7eb89d309861a507cad793b2fa48ee1b73f827a24c055e6cd0ae9ea23ed5",
+   "bytes": 3812,
+   "copia": "idéntica"
+  },
+  {
+   "ruta": "engine/reels/origen/content-hq-reel/SKILL.md",
+   "origen": ".claude/skills/content-hq-reel/SKILL.md",
+   "sha256": "d4b1d318401fb52e9b0220ed1a01cf5e83ca37f7709dddc2e06168c658aec4ba",
+   "bytes": 13095,
+   "copia": "idéntica"
+  },
+  {
+   "ruta": "engine/reels/origen/content-hq-reel/PROCESADOR.md",
+   "origen": ".claude/skills/content-hq-reel/PROCESADOR.md",
+   "sha256": "c56f8c7d6f3cac4a3eda0976315dea4adba36c2e9c62a9712f4f78f8e499f412",
+   "bytes": 5432,
+   "copia": "idéntica"
+  }
+ ],
+ "no_copiado": [
+  "content/reels/motor/content_hq_vistas.js (las vistas viven en web/src/intel11.js, recuperadas del Artifact publicado; esa copia no incluye EDIT_STYLES_DEFAULT)",
+  "content/reels/2026-11-30-navidad-pila/ (proyecto de un Reel concreto; no es parte del motor)"
+ ]
+}

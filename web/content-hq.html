@@ -568,7 +568,7 @@ const item=id=>S.items.find(i=>i.id===id);
 const mediaById=id=>S.media.find(m=>m.id===id);
 function newItem(p={}){return Object.assign({id:uid(),type:"reel",title:"Contenido sin título",status:"idea",date:"",pillar:"",occasion:"",line:"",audience:"decoradoras",hook:"",script:"",caption:"",cta:"",notes:"",slides:[],shots:[],metrics:{},campaignId:"",seriesId:"",ep:0,filmChecks:{},frames:[],storyMedia:"",objective:"",productId:"",pending:[],captionFb:"",weekId:"",example:false,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()},p)}
 const saveTimers=new Map();
-function touch(it,immediate){it.updatedAt=new Date().toISOString();clearTimeout(saveTimers.get(it.id));
+function touch(it,immediate){approvalGuard(it);it.updatedAt=new Date().toISOString();clearTimeout(saveTimers.get(it.id));
   const go=()=>Store.save("items",it).catch(e=>toast("No se guardó: "+(e.message||e.code||e)));
   if(immediate)return go();saveTimers.set(it.id,setTimeout(go,350));}
 async function addItem(it){S.items.push(it);await touch(it,true);return it}
@@ -1653,7 +1653,7 @@ VIEWS.comparar=main=>{
   const dl=async id=>{const m=mediaById(id);const b=m&&await Store.getBlob(m.ref).catch(()=>null);if(b)saveFile(m.name,b);else toast("Archivo no disponible")};
   $$("[data-dl]",main).forEach(b=>b.onclick=()=>dl(vs[+b.dataset.dl].mediaId));
   $$("[data-dlnm]",main).forEach(b=>b.onclick=()=>dl(vs[+b.dataset.dlnm].noMusicId));
-  $$("[data-item]",main).forEach(b=>b.onclick=async()=>{const it=item(vs[+b.dataset.item].itemId);if(!it){toast("No se encontró la tarjeta");return}it.approved=!it.approved;it.approvedAt=it.approved?new Date().toISOString():"";await touch(it,true);toast(it.approved?"Marcada como aprobada. Nada se publica automáticamente.":"Aprobación quitada");route()});
+  $$("[data-item]",main).forEach(b=>b.onclick=async()=>{const v=vs[+b.dataset.item];const it=item(v.itemId);if(!it){toast("No se encontró la tarjeta");return}if(it.approval||it.approved){await revokeApproval(it);toast("Aprobación quitada")}else if(await approveContent(it,{source:"comparar",mediaId:v.mediaId}))toast("Aprobada. Publicar requiere tu autorización de red, caption, portada y fecha.");route()});
   const f3=$("#cv_f3",main);if(f3){const m=mediaById(rep.first3sMediaId);if(m)Store.url(m.ref).then(u=>{if(u)f3.innerHTML=`<img src="${u}" alt="Primeros 3 segundos de cada versión" style="width:100%;border-radius:12px">`}).catch(()=>{})}
 };
 VIEWS.estilos=main=>{
@@ -1680,8 +1680,9 @@ VIEWS.estilos=main=>{
 };
 
 /* ================= Publicar video (flujo predeterminado) ================= */
-const pubPolicy=()=>S.settings.find(s=>s.id==="publish-policy")||{id:"publish-policy",autoPublish:false};
-function reelFiles(it){
+/* Regla de la dueña (1 dic 2026): publicar sin su aprobación está deshabilitado, aunque exista un ajuste guardado. */
+const pubPolicy=()=>({id:"publish-policy",autoPublish:false,locked:true});
+function pubReelFiles(it){
   const v=cmpReports().flatMap(r=>Array.isArray(r.versions)?r.versions:[]).find(x=>x.itemId===it.id)||{};
   return{video:mediaById(it.finalMediaId||v.mediaId),noMusic:mediaById(it.noMusicMediaId||v.noMusicId),cover:mediaById(it.coverMediaId)}}
 const NETS=[["instagram","Instagram"],["facebook","Facebook"],["tiktok","TikTok"]];
@@ -1691,14 +1692,14 @@ VIEWS.publicar=main=>{
   const originals=S.media.filter(m=>(m.mime||"").startsWith("video")&&!(m.tags||[]).some(t=>t==="reel-final"||t==="sin-musica")).sort((a,b)=>String(a.createdAt)<String(b.createdAt)?1:-1);
   const reqs=S.requests.filter(r=>r.kind==="autoedit"&&r.objetivo).sort((a,b)=>String(a.requestedAt)<String(b.requestedAt)?1:-1);
   const reels=S.items.filter(i=>i.type==="reel"&&!i.example);
-  const toReview=reels.filter(i=>!i.publicacion&&!i.noPublicar&&reelFiles(i).video&&i.status!=="terminado").sort((a,b)=>String(b.updatedAt||"").localeCompare(String(a.updatedAt||"")));
+  const toReview=reels.filter(i=>!i.publicacion&&!i.noPublicar&&pubReelFiles(i).video&&(i.status!=="terminado"||(i.publishRequest&&i.publishRequest.status!=="hecho"))).sort((a,b)=>String(b.updatedAt||"").localeCompare(String(a.updatedAt||"")));
   const published=reels.filter(i=>i.publicacion).sort((a,b)=>String(b.publicacion.publicadoEn||"").localeCompare(String(a.publicacion.publicadoEn||"")));
   const pr=i=>i.publishRequest;
   const prTxt=p=>p.status==="hecho"?"Publicado":p.mode==="now"?"Aprobado: publicar ahora":"Aprobado: programar "+String(p.at||"").replace("T"," ");
   main.innerHTML=head("Publicar video","De tu video original a un Reel publicado. Claude analiza, edita sin tocar los diseños de los globos, escribe el copy, elige el horario y te muestra todo antes de publicar.",`<a class="btn" href="#estilos">Estilos de edición</a>`)+
-  `<div class="insight" style="margin-bottom:14px"><div class="eyebrow">Atajo en Claude Code</div><p style="margin:4px 0 0">Adjunta tu video en una conversación y escribe <b>“Optimiza este video para hacerlo viral y publícalo”</b> (o <b>“…para ventas”</b>). Si lo subes aquí, escribe <b>“procesa mis pedidos de Content HQ”</b>.</p></div>
-  <div class="panel"><div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0">Aprobación antes de publicar</h2><p style="margin:4px 0 0;font-size:.85rem;color:var(--muted)">${pol.autoPublish?"<b>Desactivada:</b> Claude publica sin preguntarte cuando le pidas un video. Sin publicidad pagada.":"<b>Activada:</b> nada se publica hasta que presiones “Publicar ahora” o “Programar”, o se lo confirmes a Claude."}</p></div>
-   <label class="ck" style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="pp_auto" ${pol.autoPublish?"checked":""}> Publicar sin pedirme aprobación</label></div></div>
+  `<div class="insight" style="margin-bottom:14px"><div class="eyebrow">Atajo en Claude Code</div><p style="margin:4px 0 0">Adjunta tu video en una conversación y escribe <b>“Optimiza este video para hacerlo viral y prepáralo para publicar”</b> (o <b>“…para ventas”</b>). Si lo subes aquí, escribe <b>“procesa mis pedidos de Content HQ”</b>.</p></div>
+  <div class="panel"><div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0">Aprobación antes de publicar</h2><p style="margin:4px 0 0;font-size:.85rem;color:var(--muted)"><b>Siempre activa:</b> nada se publica sin que apruebes el video final, la portada, el caption de cada red, las redes y la fecha y hora. Si cambias algo después, hay que volver a aprobar.</p></div>
+   <span class="chip" id="pp_lock" title="Regla de la dueña (1 dic 2026)">Publicar sin aprobación: deshabilitado</span></div></div>
   <ol class="steps" style="padding-left:0;list-style:none">
   <li class="panel"><div class="eyebrow">Paso 1</div><h2>Subir video</h2><p class="ai-help" style="margin:4px 0 8px">Video vertical original, sin editar (máx. 20 MB aquí; si pesa más, adjúntalo directo en Claude Code).</p>
    <div class="row"><button class="primary" id="pv_pick">Elegir video</button><input type="file" id="pv_file" accept="video/*" hidden><span id="pv_up" class="ai-help"></span></div>
@@ -1711,9 +1712,9 @@ VIEWS.publicar=main=>{
    ${reqs.some(r=>r.status!=="listo")?`<p class="warn" style="margin:10px 0 0">${autoTxt()} Si tienes prisa, escribe en Claude Code: “procesa mis pedidos de Content HQ”.</p>`:""}</li>
   <li class="panel"><div class="eyebrow">Pasos 3 a 5</div><h2>Previsualizar, publicar o programar</h2>
    ${toReview.length?`<div class="media-grid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr));margin-top:8px">${toReview.map(i=>{const p=pr(i);return`<article class="mcard" data-pi="${esc(i.id)}"><div class="thumb" style="aspect-ratio:9/16"><video controls playsinline preload="metadata"></video></div><div class="body">
-     <b>${esc(i.title)}</b><p style="margin:0;font-size:.82rem;white-space:pre-wrap;max-height:9em;overflow:auto">${esc(i.caption||"")}</p>${i.firstComment?`<p class="ai-help" style="margin:0">Primer comentario: ${esc(i.firstComment)}</p>`:""}
+     <b>${esc(i.title)}</b>${APPROVAL_NETS.map(([k,l,f])=>`<details${k==="instagram"?" open":""}><summary style="font-size:.8rem"><b>Caption de ${l}</b>${i[f]?"":" · falta"}</summary><p style="margin:0;font-size:.82rem;white-space:pre-wrap;max-height:9em;overflow:auto">${esc(i[f]||"")}</p></details>`).join("")}${i.coverMediaId?"":`<p class="warn" style="margin:0">Falta la portada</p>`}${i.firstComment?`<p class="ai-help" style="margin:0">Primer comentario: ${esc(i.firstComment)}</p>`:""}
      ${p?`<span class="chip s-terminado">${esc(prTxt(p))}</span>${p.status!=="hecho"?`<button data-cancel>Cancelar</button>`:""}`:`<fieldset class="fmts"><legend>Redes</legend>${NETS.map(([k,l])=>`<label class="ck"><input type="checkbox" data-net="${k}" checked> ${l}</label>`).join("")}</fieldset>
-     <div class="row"><button class="primary" data-now>Publicar ahora</button></div><label>Programar para<input type="datetime-local" data-at value="${esc(i.suggestedAt||"")}"></label><div class="row"><button data-sched>Programar</button>${reelFiles(i).noMusic?`<button data-nm>Bajar sin música</button>`:""}</div>`}
+     <div class="row"><button class="primary" data-now>Publicar ahora</button></div><label>Programar para<input type="datetime-local" data-at value="${esc(i.suggestedAt||"")}"></label><div class="row"><button data-sched>Programar</button>${pubReelFiles(i).noMusic?`<button data-nm>Bajar sin música</button>`:""}</div>`}
      </div></article>`}).join("")}</div>`:`<p style="color:var(--muted)">No hay Reels esperando tu revisión. Aparecen aquí cuando Claude termina de editarlos.</p>`}
    <p class="ai-help" style="margin:8px 0 0">Los botones guardan tu aprobación. ${autoTxt()} Claude la ejecuta en Metricool y registra aquí los enlaces. Nunca se activa publicidad pagada.</p></li>
   <li class="panel"><div class="eyebrow">Pasos 6 y 7</div><h2>Analizar resultados</h2>
@@ -1722,9 +1723,6 @@ VIEWS.publicar=main=>{
      <div class="row" style="gap:6px">${NETS.map(([k,l])=>p[k]&&p[k].enlace?`<a class="btn" href="${esc(p[k].enlace)}" target="_blank" rel="noopener">${l}</a>`:p[k]?`<span class="chip">${l}: ${esc(p[k].estado||"")}</span>`:"").join("")}</div>
      ${cps.length?`<div style="overflow-x:auto;margin-top:8px"><table class="tbl"><thead><tr><th>Revisión</th><th>Datos reales (Metricool)</th></tr></thead><tbody>${cps.map(k=>`<tr><td><b>${esc(k)}</b></td><td style="font-size:.78rem">${esc(Object.entries(s[k]).map(([a,b])=>a+": "+(typeof b==="object"?JSON.stringify(b):b)).join(" · ")).slice(0,600)}</td></tr>`).join("")}</tbody></table></div>`:`<p class="ai-help" style="margin:6px 0 0">Primeras métricas en camino. Revisiones programadas: ${esc((s.programado||[]).join(", ")||"—")}</p>`}
      ${i.aprendizaje&&i.aprendizaje.conclusiones?`<p style="margin:8px 0 0;font-size:.85rem"><b>Aprendizaje:</b> ${esc(i.aprendizaje.conclusiones)}</p>`:""}</div>`}).join(""):`<p style="color:var(--muted)">Aún no hay Reels publicados desde aquí.</p>`}</li></ol>`;
-  $("#pp_auto",main).onchange=async e=>{const on=e.target.checked;
-    if(on&&!confirm("Con esto, Claude publicará tus Reels sin pedirte aprobación cada vez que se lo pidas. ¿Activar?")){e.target.checked=false;return}
-    const d={...pubPolicy(),autoPublish:on,updatedAt:new Date().toISOString(),updatedBy:"owner"};await Store.save("settings",d);S.settings=S.settings.filter(s=>s.id!=="publish-policy").concat(d);toast(on?"Publicación automática activada":"Se pedirá tu aprobación antes de publicar");route()};
   $("#pv_pick",main).onclick=()=>$("#pv_file",main).click();
   $("#pv_file",main).onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!f.type.startsWith("video")){toast("Elige un video");return}
     $("#pv_up",main).textContent="Subiendo "+f.name+"…";
@@ -1735,15 +1733,13 @@ VIEWS.publicar=main=>{
     if(!(m.ref&&m.ref.kind==="asset")){toast("Este video quedó solo en este navegador (más de 20 MB). Adjúntalo directo en Claude Code.");return}
     const goal=b.dataset.goal;const doc={id:"edit-"+uid(),kind:"autoedit",objetivo:goal,mediaId:m.id,mediaName:m.name,assetId:m.ref.id,styles:[goal==="ventas"?"ventas":"viral_organico"],styleNames:[goal==="ventas"?"Optimizado para ventas":"Viral orgánico"],tema:$("#pv_tema",main).value.trim()||"Navidad",hook:$("#pv_hook",main).value.trim(),final:"",status:"pendiente",requestedAt:new Date().toISOString()};
     await Store.save("requests",doc);S.requests.push(doc);toast("Pedido guardado");route()});
-  $$("[data-pi]",main).forEach(card=>{const it=item(card.dataset.pi);const f=reelFiles(it);const v=$("video",card);
+  $$("[data-pi]",main).forEach(card=>{const it=item(card.dataset.pi);const f=pubReelFiles(it);const v=$("video",card);
     if(f.video)Store.url(f.video.ref).then(u=>{if(u)v.src=u}).catch(()=>{});if(f.cover)Store.url(f.cover.ref).then(u=>{if(u)v.poster=u}).catch(()=>{});
     const nets=()=>$$("[data-net]",card).filter(c=>c.checked).map(c=>c.dataset.net);
-    const approve=async(mode,at)=>{const n=nets();if(!n.length){toast("Elige al menos una red");return}
-      it.approved=true;it.approvedAt=new Date().toISOString();it.publishRequest={mode,at:at||"",networks:n,approvedBy:"owner",status:"pendiente",requestedAt:new Date().toISOString(),tz:"America/Mexico_City"};
-      await touch(it,true);toast(mode==="now"?"Aprobado. Claude lo publica en cuanto proceses tus pedidos.":"Programación aprobada");route()};
+    const approve=async(mode,at)=>{if(await authorizePublication(it,{networks:nets(),mode,at})){toast(mode==="now"?"Autorizado. Claude lo publica cuando procese tus pedidos.":"Programación autorizada");route()}};
     const now=$("[data-now]",card);if(now)now.onclick=()=>approve("now");
     const sc=$("[data-sched]",card);if(sc)sc.onclick=()=>{const at=$("[data-at]",card).value;if(!at||new Date(at)<new Date()){toast("Elige una fecha y hora futura");return}approve("schedule",at)};
-    const cc=$("[data-cancel]",card);if(cc)cc.onclick=async()=>{delete it.publishRequest;it.approved=false;it.approvedAt="";await touch(it,true);toast("Aprobación cancelada");route()};
+    const cc=$("[data-cancel]",card);if(cc)cc.onclick=async()=>{await cancelPublication(it);toast("Autorización cancelada");route()};
     const nm=$("[data-nm]",card);if(nm)nm.onclick=async()=>{const b=await Store.getBlob(f.noMusic.ref).catch(()=>null);if(b)saveFile(f.noMusic.name,b);else toast("Archivo no disponible")};
   });
 };
@@ -1753,7 +1749,7 @@ VIEWS.aprendizaje=main=>{
   const r=S.settings.find(s=>s.id==="aprendizaje-resumen");
   if(!r){main.innerHTML=head("Aprendizaje","")+`<div class="panel empty">Todavía no hay resumen. Claude lo genera con tus datos reales de Metricool.</div>`;return}
   const D={categoria:"Categoría de producto",cta:"Llamado a la acción",dia:"Día de publicación",franja:"Horario",estilo:"Estilo de edición (Reels de Content HQ)"};
-  const lvl=n=>n.startsWith("señal positiva")?"s-terminado":n.startsWith("señal negativa")?"s-revision":"";
+  const lvl=n=>{n=String(n||"");return n.startsWith("señal positiva")?"s-terminado":n.startsWith("señal negativa")?"s-revision":""};
   const own=S.items.filter(i=>i.type==="reel"&&i.publicacion).sort((a,b)=>String(b.publicacion.publicadoEn||"").localeCompare(String(a.publicacion.publicadoEn||"")));
   main.innerHTML=head("Aprendizaje","Historial acumulado de tus Reels con datos reales de Metricool. Claude lo consulta antes de elegir gancho, estilo y horario. Las plantillas nunca cambian por una sola publicación.")+
   `<div class="insight" style="margin-bottom:14px"><div class="eyebrow">Actualizado ${esc(r.generado||"")} · ${esc(r.reels_analizados)} Reels</div><p style="margin:4px 0 0">Alcance típico (mediana): <b>${esc(r.alcance_mediana_general)}</b> personas · vista de más de 3 s: <b>${esc(r.vista_mas_3s_mediana)} %</b> · tiempo medio: <b>${esc(r.tiempo_medio_mediana_s)} s</b></p>
@@ -2376,7 +2372,7 @@ VIEWS.banco=main=>{const fl=S.bankFilter||{st:"",obj:""};S.bankFilter=fl;S.bankS
 
 /* Piezas con material pendiente: nunca se muestran como listas. Referencias: abrir la ficha de inspiración dentro de Content HQ. */
 const pendOf=i=>(i.pending||[]).filter(Boolean);
-const stLbl=i=>!i.publishedUrl&&pendOf(i).length?"Incompleta · falta material":PUBST_L[pubSt(i)];
+const stLbl=i=>!pubUrlOf(i)&&pendOf(i).length?"Incompleta · falta material":PUBST_L[pubSt(i)];
 const refFichaHTML=r=>`<li>${esc(r.label||r.kind)} ${r.kind==="inspiracion"&&S.inspo.some(x=>x.id===r.id)?`<button type="button" class="btn" data-goinsp="${esc(r.id)}">Ver inspiración original</button> `:""}${r.url?linkA(r.url,"Publicación original"):""}</li>`;
 /* ================= Diseño editable (capas) · el mismo motor dibuja la vista previa y la exportación ================= */
 const DFONTS=[["Fraunces","Fraunces · serif editorial"],["Inter","Inter · sans"],["Bebas Neue","Bebas Neue · condensada"],["Poppins","Poppins · redonda"],["Pacifico","Pacifico · manuscrita"]];
@@ -2428,7 +2424,7 @@ async function thumbOf(it){const k=it.id+"|"+it.updatedAt;if(THUMBS.has(k))retur
     else throw 0}
   catch(e){c.width=324;c.height=405;const x=c.getContext("2d");x.fillStyle=it.type==="reel"?"#EA4566":it.type==="story"?"#FFD400":"#122D50";x.fillRect(0,0,324,405);x.fillStyle=it.type==="story"?"#122D50":"#FFFFFF";x.font="700 26px 'Fraunces', serif";wrap(x,it.title||"",280).slice(0,6).forEach((l,i)=>x.fillText(l,22,60+i*32))}
   return c.toDataURL("image/jpeg",.8)})();THUMBS.set(k,p);return p}
-const pubSt=it=>it.publishedUrl?"publicada":it.pubStatus==="cambios"?"cambios":(it.pubStatus==="aprobada"||it.status==="terminado")?"aprobada":"pendiente";
+const pubSt=it=>pubUrlOf(it)?"publicada":it.pubStatus==="cambios"?"cambios":(it.pubStatus==="aprobada"||it.status==="terminado")?"aprobada":"pendiente";
 const PUBST_L={aprobada:"Aprobada",pendiente:"Pendiente",cambios:"Cambios solicitados",publicada:"Publicada"};
 function logIt(it,what){(it.log=it.log||[]).unshift({at:nowISO(),what})}
 
@@ -2474,7 +2470,7 @@ VIEWS.ficha=main=>{const it=item(S.fichaId);if(!it){main.innerHTML=head("Publica
   const isDesign=!!(it.design&&it.design.slides.length);const nSl=isDesign?it.design.slides.length:(it.slides||[]).length;S.fSlide=Math.min(S.fSlide||0,Math.max(0,nSl-1));
   const st=pubSt(it);const cats=[...S.catalog].sort((a,b)=>a.title.localeCompare(b.title));
   main.innerHTML=head(esc(it.title),`${esc(label(TYPES,it.type))} · <span class="chip"><i class="dot ${st}" style="position:static;display:inline-block;width:9px;height:9px;border:0"></i> ${stLbl(it)}</span>${it.changeRequest&&st==="cambios"?` · Cambios: ${esc(it.changeRequest)}`:""}`,`<a class="btn" href="#calendario">← Calendario</a>`)+
-  (pendOf(it).length&&!it.publishedUrl?`<div class="warn" id="f_pend" style="margin-bottom:14px"><b>Borrador incompleto: no está listo para publicar.</b> Falta este material real:<ul style="margin:6px 0">${pendOf(it).map((p,i)=>`<li>${esc(p)} <button type="button" data-pdone="${i}">Ya lo agregué</button></li>`).join("")}</ul><span class="src">Usa solo fotos y montajes reales de Balloon Store: súbelos a la Biblioteca y agrégalos a la pieza.</span></div>`:"")+`<div class="ficha"><div class="prev"><canvas id="f_cv" aria-label="Vista previa"></canvas>
+  (pendOf(it).length&&!pubUrlOf(it)?`<div class="warn" id="f_pend" style="margin-bottom:14px"><b>Borrador incompleto: no está listo para publicar.</b> Falta este material real:<ul style="margin:6px 0">${pendOf(it).map((p,i)=>`<li>${esc(p)} <button type="button" data-pdone="${i}">Ya lo agregué</button></li>`).join("")}</ul><span class="src">Usa solo fotos y montajes reales de Balloon Store: súbelos a la Biblioteca y agrégalos a la pieza.</span></div>`:"")+`<div class="ficha"><div class="prev"><canvas id="f_cv" aria-label="Vista previa"></canvas>
     ${nSl>1?`<div class="strip" id="f_strip">${Array.from({length:nSl},(_,i)=>`<div class="sl ${i===S.fSlide?"on":""}" draggable="true" data-sl="${i}"><img data-sli="${i}" alt="Diapositiva ${i+1}"><div class="row"><button data-mv="${i}:-1" aria-label="Mover a la izquierda">←</button><button data-mv="${i}:1" aria-label="Mover a la derecha">→</button></div></div>`).join("")}</div>`:""}
     <div class="row" style="margin-top:10px">${it.type==="reel"?`<a class="btn" href="#reel" id="f_reel">Abrir editor de Reel</a>${isDesign?`<button id="f_design" class="primary">Editar portada</button>`:""}`:`<button id="f_design" class="primary">${isDesign?"Editar diseño":"Crear diseño editable"}</button>`}${isDesign?`<button id="f_final">Vista final</button><button id="f_dl">Descargar JPG</button>`:""}</div>
     ${it.type==="reel"?`<p class="src">Edición de video: hoy se planean guion, tomas y portada. El video final se arma en CapCut (Fase 2 evaluará la exportación MP4 dentro de la app).</p>`:""}
@@ -2490,7 +2486,7 @@ VIEWS.ficha=main=>{const it=item(S.fichaId);if(!it){main.innerHTML=head("Publica
     <label>Copy de Instagram<textarea name="caption" rows="5">${esc(it.caption)}</textarea></label>
     <label>Copy de Facebook<textarea name="captionFb" rows="3">${esc(it.captionFb||"")}</textarea></label>
     <label>CTA<input name="cta" value="${esc(it.cta)}"></label>
-    <div class="row"><button type="submit" class="primary">Guardar</button><button type="button" id="f_chg">Solicitar cambios</button><button type="button" id="f_ok"${pendOf(it).length?' disabled title="Falta material real: completa la pieza antes de aprobarla"':""}>Aprobar</button><button type="button" id="f_pub"${pendOf(it).length&&!it.publishedUrl?' disabled title="Falta material real"':""}>${it.publishedUrl?"Publicada ✓":"Marcar como publicada"}</button></div>
+    <div class="row"><button type="submit" class="primary">Guardar</button><button type="button" id="f_chg">Solicitar cambios</button><button type="button" id="f_ok"${pendOf(it).length?' disabled title="Falta material real: completa la pieza antes de aprobarla"':""}>Aprobar</button><button type="button" id="f_pub"${pendOf(it).length&&!pubUrlOf(it)?' disabled title="Falta material real"':""}>${pubUrlOf(it)?"Publicada ✓":"Marcar como publicada"}</button></div>
     <p class="src">Aprobar no publica ni programa nada. Metricool se usa solo cuando tú lo autorizas.</p></form></div>`;
   const cv=$("#f_cv",main);const draw=async()=>{if(isDesign)await renderDesign(cv,it.design,S.fSlide,{scale:.6});else if(it.type==="carrusel"&&nSl)await renderSlide(cv,it.slides[S.fSlide],{W:1080,H:1350,index:S.fSlide+1,total:nSl});else if(it.type==="story"&&(it.frames||[]).length)await renderStoryFrame(cv,it,0,true);else if(it.type==="reel")await renderReelCover(cv,it);else{cv.width=1080;cv.height=1350;const x=cv.getContext("2d");x.fillStyle="#EFE7D9";x.fillRect(0,0,1080,1350);x.fillStyle="#5F6B7A";x.font="600 44px Inter";x.fillText("Sin diseño todavía",300,675)}};draw();
   $$("[data-sli]",main).forEach(im=>{const i=+im.dataset.sli;const c=document.createElement("canvas");(isDesign?renderDesign(c,it.design,i,{scale:.15}):renderSlide(c,it.slides[i],{W:1080,H:1350,index:i+1,total:nSl})).then(()=>{im.src=c.toDataURL("image/jpeg",.7)});im.onclick=()=>{S.fSlide=i;route()}});
@@ -2501,8 +2497,8 @@ VIEWS.ficha=main=>{const it=item(S.fichaId);if(!it){main.innerHTML=head("Publica
   f.onsubmit=async e=>{e.preventDefault();collect();logIt(it,"Guardada");await touch(it,true);toast("Guardado");route()};
   $$("[data-goinsp]",main).forEach(b=>b.onclick=()=>{S.inspId=b.dataset.goinsp;location.hash="#insp"});
   $$("[data-pdone]",main).forEach(b=>b.onclick=async()=>{const p=pendOf(it);const done=p[+b.dataset.pdone];it.pending=p.filter((_,i)=>i!==+b.dataset.pdone);logIt(it,"Material agregado: "+done);await touch(it,true);toast("Marcado como agregado");route()});
-  $("#f_ok",main).onclick=async()=>{if(pendOf(it).length){toast("Falta material real: no se puede aprobar todavía");return}collect();it.pubStatus="aprobada";it.status="terminado";it.ownerReview=false;it.approvedAt=nowISO();logIt(it,"Aprobada por la dueña");await touch(it,true);if(idea){idea.status="produccion";await saveDoc("ideabank",idea)}toast("Aprobada. No se publicó nada.");route()};
-  $("#f_chg",main).onclick=()=>dlgOpen("Solicitar cambios",`<label>¿Qué hay que cambiar?<textarea name="note" rows="4" required></textarea></label>`,async g=>{collect();it.pubStatus="cambios";it.status="revision";it.changeRequest=fv(g,"note");logIt(it,"Cambios solicitados: "+it.changeRequest);await touch(it,true);route()},{saveLabel:"Enviar solicitud"});
+  $("#f_ok",main).onclick=async()=>{collect();if(await approveContent(it,{source:"ficha"})){if(idea){idea.status="produccion";await saveDoc("ideabank",idea)}toast("Aprobada. No se publicó nada: publicar requiere tu autorización de red, caption, portada y fecha.")}route()};
+  $("#f_chg",main).onclick=()=>dlgOpen("Solicitar cambios",`<label>¿Qué hay que cambiar?<textarea name="note" rows="4" required></textarea></label>`,async g=>{collect();if(it.approval||it.approved)archiveApproval(it,"La dueña pidió cambios");it.pubStatus="cambios";it.status="revision";it.changeRequest=fv(g,"note");logIt(it,"Cambios solicitados: "+it.changeRequest);await touch(it,true);route()},{saveLabel:"Enviar solicitud"});
   $("#f_pub",main).onclick=()=>dlgOpen("Marcar como publicada",`<p class="src">Solo registra que ya salió (por ejemplo, desde Metricool). La app no publica.</p><label>Enlace de la publicación<input name="url" type="url" value="${esc(it.publishedUrl||"")}" required></label>`,async g=>{it.publishedUrl=fv(g,"url");logIt(it,"Registrada como publicada");await touch(it,true);route()});
   const fd=$("#f_design",main);if(fd)fd.onclick=async()=>{collect();if(!isDesign){it.design=(it.slides||[]).length?designFromSlides(it):await starterDesign(it,catById(it.productId));logIt(it,"Diseño editable creado");await touch(it,true)}S.designId=it.id;S.edSlide=S.fSlide||0;location.hash="#disenar"};
   const fr=$("#f_reel",main);if(fr)fr.onclick=()=>{S.cur.reel=it.id};
@@ -3228,6 +3224,59 @@ function guideEditDlg(g){const t=g.tokens;const sel=(k,arr)=>`<label>${esc(k)}<s
    <div class="f2">${sel("displayFont",GDISPLAY)}${sel("titleFont",GTITLE)}</div><div class="f2">${sel("bodyFont",GBODY)}<label class="row" style="font-weight:600"><input type="checkbox" name="italicSecond" ${t.italicSecond?"checked":""} style="width:auto"> Segunda línea en cursiva</label></div>
    <div class="f2">${GCOLOR_KEYS.map(k=>sel(k,GPAL_L)).join("")}</div><label>Nota de la versión<input name="note" placeholder="ej. portada rosa"></label>`,async f=>{const nt={};for(const k of [...GCOLOR_KEYS,"coverLayout","interiorLayout","displayFont","titleFont","bodyFont"])nt[k]=fv(f,k);nt.italicSecond=f.elements.italicSecond.checked;
     g.tokens=gTok(nt);(g.versions=g.versions||[]).push({v:g.versions.length+1,at:nowISO(),tokens:g.tokens,note:fv(f,"note")||"Ajuste de estilo"});await saveDoc("settings",g);toast("Nueva versión guardada");route()},{saveLabel:"Guardar versión",wide:true})}
+
+/* ================= Aprobación oficial única (ficha, Comparar versiones y Publicar video) =================
+   Regla permanente de la dueña (1 dic 2026): Claude investiga, crea, edita y prepara; solo la dueña aprueba.
+   - Aprobar contenido guarda la huella exacta de la versión revisada (approval.rev). Cualquier cambio posterior la invalida.
+   - Autorizar una publicación exige además: video o imagen final, portada, caption de cada red, redes y fecha y hora.
+   - Nunca cuentan como aprobación: piezas con material pendiente, versiones «no publicar» ni aprobaciones técnicas (modo de prueba). */
+const APPROVAL_NETS=[["instagram","Instagram","caption"],["facebook","Facebook","captionFb"],["tiktok","TikTok","captionTiktok"]];
+const APPROVAL_FIELDS=["type","hook","script","caption","captionFb","captionTiktok","firstComment","cta","design","slides","frames","storyMedia","shots","video","finalMediaId","noMusicMediaId","coverMediaId","productId"];
+function stableStr(v){if(v===null||v===undefined||typeof v!=="object")return JSON.stringify(v===undefined?null:v);if(Array.isArray(v))return"["+v.map(stableStr).join(",")+"]";
+  return"{"+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+":"+stableStr(v[k])).join(",")+"}"}
+function hashStr(s){let a=0x811c9dc5,b=0;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,16777619)>>>0;b=(Math.imul(b,31)+c)>>>0}return a.toString(16).padStart(8,"0")+b.toString(16).padStart(8,"0")}
+function contentRev(it){const o={};for(const k of APPROVAL_FIELDS)if(it[k]!==undefined&&it[k]!==""&&!(Array.isArray(it[k])&&!it[k].length))o[k]=it[k];return hashStr(stableStr(o))}
+/* Publicación verificada: enlace propio (publishedUrl) o, de las piezas publicadas desde Metricool, el enlace de la primera red con estado «publicado». */
+function pubLinks(it){const p=it&&it.publicacion;if(!p||typeof p!=="object")return[];return APPROVAL_NETS.map(([k,l])=>p[k]&&p[k].enlace&&/^publicad/i.test(String(p[k].estado||""))?{net:k,label:l,url:p[k].enlace}:null).filter(Boolean)}
+function pubUrlOf(it){return(it&&it.publishedUrl)||((pubLinks(it)[0]||{}).url)||""}
+function finalMediaOf(it){if(it.type==="reel")return it.finalMediaId||((it.shots||[])[0]||{}).mediaId||"";return it.design&&it.design.slides&&it.design.slides.length?"design:"+contentRev({design:it.design}):""}
+function approvalIssues(it,{source="ficha",mediaId}={}){const out=[];
+  if(typeof TEST_MODE!=="undefined"&&TEST_MODE)out.push("Modo de prueba: solo se guarda una aprobación técnica, que no autoriza publicar.");
+  if(it.noPublicar)out.push("Versión marcada «no publicar»: "+it.noPublicar);
+  if(pendOf(it).length)out.push("Falta material real: "+pendOf(it).join("; "));
+  if(!finalMediaOf(it))out.push(it.type==="reel"?"Falta el video final del Reel.":"Falta el diseño final de la pieza.");
+  if(source==="comparar"&&mediaId&&it.finalMediaId&&mediaId!==it.finalMediaId)out.push("El video que revisaste no es el video actual de la tarjeta.");
+  return out}
+function recordApproval(it,source){const at=nowISO();it.approval={rev:contentRev(it),at,by:"owner",source,media:finalMediaOf(it),coverId:it.coverMediaId||""};
+  it.status="terminado";it.pubStatus="aprobada";it.approved=true;it.approvedAt=at;it.ownerReview=false;return at}
+/* Aprobar contenido (ficha o Comparar). Devuelve true si quedó aprobada oficialmente. */
+async function approveContent(it,opts={}){const issues=approvalIssues(it,opts);
+  if(typeof TEST_MODE!=="undefined"&&TEST_MODE&&issues.length===1){it.testApproval={by:"Claude (modo de prueba)",type:"Aprobación técnica de prueba",at:nowISO(),rev:contentRev(it),note:"No es una aprobación de la dueña ni autoriza publicar."};
+    logIt(it,"Aprobación técnica de prueba (no oficial)");await touch(it,true);toast("Aprobación técnica de prueba: no autoriza publicar");return false}
+  if(issues.length){toast(issues[0]);return false}
+  recordApproval(it,opts.source||"ficha");logIt(it,"Aprobada por la dueña ("+(opts.source||"ficha")+") · versión "+it.approval.rev);await touch(it,true);return true}
+async function revokeApproval(it,why){if(!it.approval&&!it.approved&&it.status!=="terminado")return;archiveApproval(it,why||"Aprobación retirada por la dueña");if(!pubUrlOf(it)){it.status="revision";it.pubStatus="pendiente"}await touch(it,true)}
+function archiveApproval(it,reason){const at=nowISO();const prev={...(it.approval||{legacy:true,at:it.approvedAt||""}),invalidatedAt:at,reason};
+  if(it.publishRequest&&it.publishRequest.status!=="hecho"){prev.publishRequest=it.publishRequest;delete it.publishRequest}
+  (it.approvalHistory=it.approvalHistory||[]).unshift(prev);delete it.approval;it.approved=false;it.approvedAt="";logIt(it,reason)}
+/* Autorizar una publicación (Publicar video): aprueba la versión exacta y deja el pedido para que Claude lo ejecute. */
+async function authorizePublication(it,{networks,mode,at}){const issues=approvalIssues(it,{source:"publicar"});
+  if(!it.coverMediaId)issues.push("Falta la portada: apruébala antes de publicar.");
+  if(!networks||!networks.length)issues.push("Elige al menos una red.");
+  const captions={};for(const n of networks||[]){const f=(APPROVAL_NETS.find(x=>x[0]===n)||[])[2];const t=f&&String(it[f]||"").trim();if(!t)issues.push(`Falta el caption de ${(APPROVAL_NETS.find(x=>x[0]===n)||[,n])[1]}.`);else captions[n]=t}
+  let when=at;if(mode==="now")when=new Date(Date.now()+3*60000).toISOString();else if(!at||new Date(at)<new Date())issues.push("Elige una fecha y hora futura.");
+  if(typeof TEST_MODE!=="undefined"&&TEST_MODE){toast("Modo de prueba: no se autorizan publicaciones");return false}
+  if(issues.length){toast(issues[0]);return false}
+  const t=recordApproval(it,"publicar");
+  it.publishRequest={mode,at:when,networks:[...networks],captions,firstComment:it.firstComment||"",mediaId:it.finalMediaId||"",coverId:it.coverMediaId,rev:it.approval.rev,approvedBy:"owner",status:"pendiente",requestedAt:t,tz:"America/Mexico_City"};
+  logIt(it,`Publicación autorizada por la dueña: ${networks.join(", ")} · ${mode==="now"?"ahora":String(when).replace("T"," ")} · versión ${it.approval.rev}`);await touch(it,true);return true}
+async function cancelPublication(it){if(!it.publishRequest)return;archiveApproval(it,"Autorización de publicación cancelada por la dueña");if(!pubUrlOf(it)){it.status="revision";it.pubStatus="pendiente"}await touch(it,true)}
+/* Se llama en cada guardado (touch): si cambió algo de lo aprobado, la aprobación deja de valer y la pieza vuelve a revisión. */
+function approvalGuard(it){if(!it||!it.approval||!it.approval.rev)return;if(contentRev(it)===it.approval.rev)return;
+  archiveApproval(it,"La pieza cambió después de aprobarla: la aprobación anterior ya no vale");
+  if(pubUrlOf(it))it.changedAfterPublish=nowISO();else{it.status="revision";it.pubStatus="pendiente"}}
+/* ¿Puede Claude ejecutar este pedido? Solo si la versión actual es exactamente la autorizada. */
+function publishRequestValid(it){const p=it&&it.publishRequest;return!!(p&&p.status==="pendiente"&&it.approval&&p.rev===it.approval.rev&&contentRev(it)===p.rev&&!pendOf(it).length&&!it.noPublicar&&p.coverId===it.coverMediaId&&p.mediaId===(it.finalMediaId||""))}
 
 /* ================= Boot ================= */
 (async()=>{

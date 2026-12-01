@@ -34,7 +34,7 @@ await page.evaluate(async ({ clip, photo }) => {
   await add({ id: "f3", name: "primeros3s.png", mime: "image/png", ref: r3, tags: [], createdAt: "2026-11-30T10:02:00Z" });
   await add({ id: "v-asset", name: "pila-globos.mp4", mime: "video/mp4", ref: { kind: "asset", id: "abc123" }, tags: [], createdAt: "2026-11-30T11:00:00Z", duration: 30 });
   await add({ id: "v-local", name: "solo-local.mp4", mime: "video/mp4", ref: r1, tags: [], createdAt: "2026-11-30T09:00:00Z", duration: 5 });
-  await addItem(newItem({ id: "it-a", type: "reel", status: "revision", title: "Versión A" }));
+  await addItem(newItem({ id: "it-a", type: "reel", status: "revision", title: "Versión A", finalMediaId: "v-a" }));
   await saveDoc("settings", { id: "cmp-1", kind: "comparativa", title: "Comparativa de prueba", subtitle: "2 versiones", createdAt: "2026-11-30T12:00:00Z", recommendation: "A retiene más", scoreNote: "Estimaciones",
     first3sMediaId: "f3", first3sNote: "Cuadro de cada versión", insights: ["Los Reels con resultado al inicio retienen más"],
     versions: [{ label: "A · Viral", mediaId: "v-a", noMusicId: "v-b", itemId: "it-a", duration: "3.0", firstMotion: "0.2 s", overlapPct: "0.4", overlapOk: true, recommended: true, scores: { retencion: 8, curiosidad: 7, compartidos: 6, comentarios: 4, conversion: 5 } },
@@ -61,8 +61,8 @@ const dl = page.waitForEvent("download", { timeout: 15000 }); await page.click('
 ok(d.suggestedFilename() === "version-b.mp4", "Descargar la versión sin música");
 await page.click('[data-item="0"]'); await page.waitForTimeout(700);
 let it = await page.evaluate(() => S.items.find(i => i.id === "it-a"));
-ok(it.approved === true && !!it.approvedAt, "«Aprobar» marca la tarjeta como aprobada (campo approved)");
-ok(it.status === "revision" && !it.pubStatus || it.pubStatus === "pendiente", "Compatibilidad: «Aprobar» de Comparar no cambia status/pubStatus de la ficha (dos modelos de aprobación)");
+ok(it.approved === true && !!it.approvedAt && it.approval && it.approval.source === "comparar", "«Aprobar» usa la aprobación oficial (con huella)");
+ok(it.status === "terminado" && it.pubStatus === "aprobada", "Comparar y la ficha comparten el mismo estado de aprobación");
 await page.click('[data-item="0"]'); await page.waitForTimeout(700);
 it = await page.evaluate(() => S.items.find(i => i.id === "it-a"));
 ok(it.approved === false && it.approvedAt === "", "Se puede quitar la aprobación");

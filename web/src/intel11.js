@@ -32,7 +32,7 @@ VIEWS.comparar=main=>{
   const dl=async id=>{const m=mediaById(id);const b=m&&await Store.getBlob(m.ref).catch(()=>null);if(b)saveFile(m.name,b);else toast("Archivo no disponible")};
   $$("[data-dl]",main).forEach(b=>b.onclick=()=>dl(vs[+b.dataset.dl].mediaId));
   $$("[data-dlnm]",main).forEach(b=>b.onclick=()=>dl(vs[+b.dataset.dlnm].noMusicId));
-  $$("[data-item]",main).forEach(b=>b.onclick=async()=>{const it=item(vs[+b.dataset.item].itemId);if(!it){toast("No se encontró la tarjeta");return}it.approved=!it.approved;it.approvedAt=it.approved?new Date().toISOString():"";await touch(it,true);toast(it.approved?"Marcada como aprobada. Nada se publica automáticamente.":"Aprobación quitada");route()});
+  $$("[data-item]",main).forEach(b=>b.onclick=async()=>{const v=vs[+b.dataset.item];const it=item(v.itemId);if(!it){toast("No se encontró la tarjeta");return}if(it.approval||it.approved){await revokeApproval(it);toast("Aprobación quitada")}else if(await approveContent(it,{source:"comparar",mediaId:v.mediaId}))toast("Aprobada. Publicar requiere tu autorización de red, caption, portada y fecha.");route()});
   const f3=$("#cv_f3",main);if(f3){const m=mediaById(rep.first3sMediaId);if(m)Store.url(m.ref).then(u=>{if(u)f3.innerHTML=`<img src="${u}" alt="Primeros 3 segundos de cada versión" style="width:100%;border-radius:12px">`}).catch(()=>{})}
 };
 VIEWS.estilos=main=>{
@@ -59,8 +59,9 @@ VIEWS.estilos=main=>{
 };
 
 /* ================= Publicar video (flujo predeterminado) ================= */
-const pubPolicy=()=>S.settings.find(s=>s.id==="publish-policy")||{id:"publish-policy",autoPublish:false};
-function reelFiles(it){
+/* Regla de la dueña (1 dic 2026): publicar sin su aprobación está deshabilitado, aunque exista un ajuste guardado. */
+const pubPolicy=()=>({id:"publish-policy",autoPublish:false,locked:true});
+function pubReelFiles(it){
   const v=cmpReports().flatMap(r=>Array.isArray(r.versions)?r.versions:[]).find(x=>x.itemId===it.id)||{};
   return{video:mediaById(it.finalMediaId||v.mediaId),noMusic:mediaById(it.noMusicMediaId||v.noMusicId),cover:mediaById(it.coverMediaId)}}
 const NETS=[["instagram","Instagram"],["facebook","Facebook"],["tiktok","TikTok"]];
@@ -70,14 +71,14 @@ VIEWS.publicar=main=>{
   const originals=S.media.filter(m=>(m.mime||"").startsWith("video")&&!(m.tags||[]).some(t=>t==="reel-final"||t==="sin-musica")).sort((a,b)=>String(a.createdAt)<String(b.createdAt)?1:-1);
   const reqs=S.requests.filter(r=>r.kind==="autoedit"&&r.objetivo).sort((a,b)=>String(a.requestedAt)<String(b.requestedAt)?1:-1);
   const reels=S.items.filter(i=>i.type==="reel"&&!i.example);
-  const toReview=reels.filter(i=>!i.publicacion&&!i.noPublicar&&reelFiles(i).video&&i.status!=="terminado").sort((a,b)=>String(b.updatedAt||"").localeCompare(String(a.updatedAt||"")));
+  const toReview=reels.filter(i=>!i.publicacion&&!i.noPublicar&&pubReelFiles(i).video&&(i.status!=="terminado"||(i.publishRequest&&i.publishRequest.status!=="hecho"))).sort((a,b)=>String(b.updatedAt||"").localeCompare(String(a.updatedAt||"")));
   const published=reels.filter(i=>i.publicacion).sort((a,b)=>String(b.publicacion.publicadoEn||"").localeCompare(String(a.publicacion.publicadoEn||"")));
   const pr=i=>i.publishRequest;
   const prTxt=p=>p.status==="hecho"?"Publicado":p.mode==="now"?"Aprobado: publicar ahora":"Aprobado: programar "+String(p.at||"").replace("T"," ");
   main.innerHTML=head("Publicar video","De tu video original a un Reel publicado. Claude analiza, edita sin tocar los diseños de los globos, escribe el copy, elige el horario y te muestra todo antes de publicar.",`<a class="btn" href="#estilos">Estilos de edición</a>`)+
-  `<div class="insight" style="margin-bottom:14px"><div class="eyebrow">Atajo en Claude Code</div><p style="margin:4px 0 0">Adjunta tu video en una conversación y escribe <b>“Optimiza este video para hacerlo viral y publícalo”</b> (o <b>“…para ventas”</b>). Si lo subes aquí, escribe <b>“procesa mis pedidos de Content HQ”</b>.</p></div>
-  <div class="panel"><div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0">Aprobación antes de publicar</h2><p style="margin:4px 0 0;font-size:.85rem;color:var(--muted)">${pol.autoPublish?"<b>Desactivada:</b> Claude publica sin preguntarte cuando le pidas un video. Sin publicidad pagada.":"<b>Activada:</b> nada se publica hasta que presiones “Publicar ahora” o “Programar”, o se lo confirmes a Claude."}</p></div>
-   <label class="ck" style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="pp_auto" ${pol.autoPublish?"checked":""}> Publicar sin pedirme aprobación</label></div></div>
+  `<div class="insight" style="margin-bottom:14px"><div class="eyebrow">Atajo en Claude Code</div><p style="margin:4px 0 0">Adjunta tu video en una conversación y escribe <b>“Optimiza este video para hacerlo viral y prepáralo para publicar”</b> (o <b>“…para ventas”</b>). Si lo subes aquí, escribe <b>“procesa mis pedidos de Content HQ”</b>.</p></div>
+  <div class="panel"><div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0">Aprobación antes de publicar</h2><p style="margin:4px 0 0;font-size:.85rem;color:var(--muted)"><b>Siempre activa:</b> nada se publica sin que apruebes el video final, la portada, el caption de cada red, las redes y la fecha y hora. Si cambias algo después, hay que volver a aprobar.</p></div>
+   <span class="chip" id="pp_lock" title="Regla de la dueña (1 dic 2026)">Publicar sin aprobación: deshabilitado</span></div></div>
   <ol class="steps" style="padding-left:0;list-style:none">
   <li class="panel"><div class="eyebrow">Paso 1</div><h2>Subir video</h2><p class="ai-help" style="margin:4px 0 8px">Video vertical original, sin editar (máx. 20 MB aquí; si pesa más, adjúntalo directo en Claude Code).</p>
    <div class="row"><button class="primary" id="pv_pick">Elegir video</button><input type="file" id="pv_file" accept="video/*" hidden><span id="pv_up" class="ai-help"></span></div>
@@ -90,9 +91,9 @@ VIEWS.publicar=main=>{
    ${reqs.some(r=>r.status!=="listo")?`<p class="warn" style="margin:10px 0 0">${autoTxt()} Si tienes prisa, escribe en Claude Code: “procesa mis pedidos de Content HQ”.</p>`:""}</li>
   <li class="panel"><div class="eyebrow">Pasos 3 a 5</div><h2>Previsualizar, publicar o programar</h2>
    ${toReview.length?`<div class="media-grid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr));margin-top:8px">${toReview.map(i=>{const p=pr(i);return`<article class="mcard" data-pi="${esc(i.id)}"><div class="thumb" style="aspect-ratio:9/16"><video controls playsinline preload="metadata"></video></div><div class="body">
-     <b>${esc(i.title)}</b><p style="margin:0;font-size:.82rem;white-space:pre-wrap;max-height:9em;overflow:auto">${esc(i.caption||"")}</p>${i.firstComment?`<p class="ai-help" style="margin:0">Primer comentario: ${esc(i.firstComment)}</p>`:""}
+     <b>${esc(i.title)}</b>${APPROVAL_NETS.map(([k,l,f])=>`<details${k==="instagram"?" open":""}><summary style="font-size:.8rem"><b>Caption de ${l}</b>${i[f]?"":" · falta"}</summary><p style="margin:0;font-size:.82rem;white-space:pre-wrap;max-height:9em;overflow:auto">${esc(i[f]||"")}</p></details>`).join("")}${i.coverMediaId?"":`<p class="warn" style="margin:0">Falta la portada</p>`}${i.firstComment?`<p class="ai-help" style="margin:0">Primer comentario: ${esc(i.firstComment)}</p>`:""}
      ${p?`<span class="chip s-terminado">${esc(prTxt(p))}</span>${p.status!=="hecho"?`<button data-cancel>Cancelar</button>`:""}`:`<fieldset class="fmts"><legend>Redes</legend>${NETS.map(([k,l])=>`<label class="ck"><input type="checkbox" data-net="${k}" checked> ${l}</label>`).join("")}</fieldset>
-     <div class="row"><button class="primary" data-now>Publicar ahora</button></div><label>Programar para<input type="datetime-local" data-at value="${esc(i.suggestedAt||"")}"></label><div class="row"><button data-sched>Programar</button>${reelFiles(i).noMusic?`<button data-nm>Bajar sin música</button>`:""}</div>`}
+     <div class="row"><button class="primary" data-now>Publicar ahora</button></div><label>Programar para<input type="datetime-local" data-at value="${esc(i.suggestedAt||"")}"></label><div class="row"><button data-sched>Programar</button>${pubReelFiles(i).noMusic?`<button data-nm>Bajar sin música</button>`:""}</div>`}
      </div></article>`}).join("")}</div>`:`<p style="color:var(--muted)">No hay Reels esperando tu revisión. Aparecen aquí cuando Claude termina de editarlos.</p>`}
    <p class="ai-help" style="margin:8px 0 0">Los botones guardan tu aprobación. ${autoTxt()} Claude la ejecuta en Metricool y registra aquí los enlaces. Nunca se activa publicidad pagada.</p></li>
   <li class="panel"><div class="eyebrow">Pasos 6 y 7</div><h2>Analizar resultados</h2>
@@ -101,9 +102,6 @@ VIEWS.publicar=main=>{
      <div class="row" style="gap:6px">${NETS.map(([k,l])=>p[k]&&p[k].enlace?`<a class="btn" href="${esc(p[k].enlace)}" target="_blank" rel="noopener">${l}</a>`:p[k]?`<span class="chip">${l}: ${esc(p[k].estado||"")}</span>`:"").join("")}</div>
      ${cps.length?`<div style="overflow-x:auto;margin-top:8px"><table class="tbl"><thead><tr><th>Revisión</th><th>Datos reales (Metricool)</th></tr></thead><tbody>${cps.map(k=>`<tr><td><b>${esc(k)}</b></td><td style="font-size:.78rem">${esc(Object.entries(s[k]).map(([a,b])=>a+": "+(typeof b==="object"?JSON.stringify(b):b)).join(" · ")).slice(0,600)}</td></tr>`).join("")}</tbody></table></div>`:`<p class="ai-help" style="margin:6px 0 0">Primeras métricas en camino. Revisiones programadas: ${esc((s.programado||[]).join(", ")||"—")}</p>`}
      ${i.aprendizaje&&i.aprendizaje.conclusiones?`<p style="margin:8px 0 0;font-size:.85rem"><b>Aprendizaje:</b> ${esc(i.aprendizaje.conclusiones)}</p>`:""}</div>`}).join(""):`<p style="color:var(--muted)">Aún no hay Reels publicados desde aquí.</p>`}</li></ol>`;
-  $("#pp_auto",main).onchange=async e=>{const on=e.target.checked;
-    if(on&&!confirm("Con esto, Claude publicará tus Reels sin pedirte aprobación cada vez que se lo pidas. ¿Activar?")){e.target.checked=false;return}
-    const d={...pubPolicy(),autoPublish:on,updatedAt:new Date().toISOString(),updatedBy:"owner"};await Store.save("settings",d);S.settings=S.settings.filter(s=>s.id!=="publish-policy").concat(d);toast(on?"Publicación automática activada":"Se pedirá tu aprobación antes de publicar");route()};
   $("#pv_pick",main).onclick=()=>$("#pv_file",main).click();
   $("#pv_file",main).onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!f.type.startsWith("video")){toast("Elige un video");return}
     $("#pv_up",main).textContent="Subiendo "+f.name+"…";
@@ -114,15 +112,13 @@ VIEWS.publicar=main=>{
     if(!(m.ref&&m.ref.kind==="asset")){toast("Este video quedó solo en este navegador (más de 20 MB). Adjúntalo directo en Claude Code.");return}
     const goal=b.dataset.goal;const doc={id:"edit-"+uid(),kind:"autoedit",objetivo:goal,mediaId:m.id,mediaName:m.name,assetId:m.ref.id,styles:[goal==="ventas"?"ventas":"viral_organico"],styleNames:[goal==="ventas"?"Optimizado para ventas":"Viral orgánico"],tema:$("#pv_tema",main).value.trim()||"Navidad",hook:$("#pv_hook",main).value.trim(),final:"",status:"pendiente",requestedAt:new Date().toISOString()};
     await Store.save("requests",doc);S.requests.push(doc);toast("Pedido guardado");route()});
-  $$("[data-pi]",main).forEach(card=>{const it=item(card.dataset.pi);const f=reelFiles(it);const v=$("video",card);
+  $$("[data-pi]",main).forEach(card=>{const it=item(card.dataset.pi);const f=pubReelFiles(it);const v=$("video",card);
     if(f.video)Store.url(f.video.ref).then(u=>{if(u)v.src=u}).catch(()=>{});if(f.cover)Store.url(f.cover.ref).then(u=>{if(u)v.poster=u}).catch(()=>{});
     const nets=()=>$$("[data-net]",card).filter(c=>c.checked).map(c=>c.dataset.net);
-    const approve=async(mode,at)=>{const n=nets();if(!n.length){toast("Elige al menos una red");return}
-      it.approved=true;it.approvedAt=new Date().toISOString();it.publishRequest={mode,at:at||"",networks:n,approvedBy:"owner",status:"pendiente",requestedAt:new Date().toISOString(),tz:"America/Mexico_City"};
-      await touch(it,true);toast(mode==="now"?"Aprobado. Claude lo publica en cuanto proceses tus pedidos.":"Programación aprobada");route()};
+    const approve=async(mode,at)=>{if(await authorizePublication(it,{networks:nets(),mode,at})){toast(mode==="now"?"Autorizado. Claude lo publica cuando procese tus pedidos.":"Programación autorizada");route()}};
     const now=$("[data-now]",card);if(now)now.onclick=()=>approve("now");
     const sc=$("[data-sched]",card);if(sc)sc.onclick=()=>{const at=$("[data-at]",card).value;if(!at||new Date(at)<new Date()){toast("Elige una fecha y hora futura");return}approve("schedule",at)};
-    const cc=$("[data-cancel]",card);if(cc)cc.onclick=async()=>{delete it.publishRequest;it.approved=false;it.approvedAt="";await touch(it,true);toast("Aprobación cancelada");route()};
+    const cc=$("[data-cancel]",card);if(cc)cc.onclick=async()=>{await cancelPublication(it);toast("Autorización cancelada");route()};
     const nm=$("[data-nm]",card);if(nm)nm.onclick=async()=>{const b=await Store.getBlob(f.noMusic.ref).catch(()=>null);if(b)saveFile(f.noMusic.name,b);else toast("Archivo no disponible")};
   });
 };
@@ -132,7 +128,7 @@ VIEWS.aprendizaje=main=>{
   const r=S.settings.find(s=>s.id==="aprendizaje-resumen");
   if(!r){main.innerHTML=head("Aprendizaje","")+`<div class="panel empty">Todavía no hay resumen. Claude lo genera con tus datos reales de Metricool.</div>`;return}
   const D={categoria:"Categoría de producto",cta:"Llamado a la acción",dia:"Día de publicación",franja:"Horario",estilo:"Estilo de edición (Reels de Content HQ)"};
-  const lvl=n=>n.startsWith("señal positiva")?"s-terminado":n.startsWith("señal negativa")?"s-revision":"";
+  const lvl=n=>{n=String(n||"");return n.startsWith("señal positiva")?"s-terminado":n.startsWith("señal negativa")?"s-revision":""};
   const own=S.items.filter(i=>i.type==="reel"&&i.publicacion).sort((a,b)=>String(b.publicacion.publicadoEn||"").localeCompare(String(a.publicacion.publicadoEn||"")));
   main.innerHTML=head("Aprendizaje","Historial acumulado de tus Reels con datos reales de Metricool. Claude lo consulta antes de elegir gancho, estilo y horario. Las plantillas nunca cambian por una sola publicación.")+
   `<div class="insight" style="margin-bottom:14px"><div class="eyebrow">Actualizado ${esc(r.generado||"")} · ${esc(r.reels_analizados)} Reels</div><p style="margin:4px 0 0">Alcance típico (mediana): <b>${esc(r.alcance_mediana_general)}</b> personas · vista de más de 3 s: <b>${esc(r.vista_mas_3s_mediana)} %</b> · tiempo medio: <b>${esc(r.tiempo_medio_mediana_s)} s</b></p>

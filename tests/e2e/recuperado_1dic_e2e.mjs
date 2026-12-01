@@ -25,9 +25,7 @@ ok(/Todavía no hay resumen/.test(await page.locator("main").innerText()), "Apre
 // Publicar video: política por defecto (requiere aprobación)
 await go("#publicar");
 let t = await page.locator("main").innerText();
-ok(/Activada:.*nada se publica hasta que presiones/s.test(t) && !(await page.locator("#pp_auto").isChecked()), "Por defecto se pide aprobación antes de publicar");
-await page.click("#pp_auto"); await page.waitForTimeout(500);
-ok(dialogs.some(m => /sin pedirte aprobación/.test(m)) && !(await page.evaluate(() => S.settings.some(s => s.id === "publish-policy" && s.autoPublish))), "Activar «Publicar sin pedirme aprobación» exige confirmación; al cancelar sigue desactivada");
+ok(/Siempre activa/.test(t) && await page.locator("#pp_auto").count() === 0 && await page.locator("#pp_lock").count() === 1, "Aprobación antes de publicar siempre activa; «Publicar sin pedirme aprobación» deshabilitado");
 ok(await page.locator("[data-goal]").first().isDisabled(), "Sin videos originales no se puede optimizar");
 
 // Datos sintéticos
@@ -37,7 +35,7 @@ await page.evaluate(async clip => {
   await add({ id: "orig-asset", name: "original.mp4", mime: "video/mp4", ref: { kind: "asset", id: "aa11" }, tags: ["original"], createdAt: "2026-12-01T10:00:00Z", duration: 20 });
   await add({ id: "orig-local", name: "local.mp4", mime: "video/mp4", ref, tags: ["original"], createdAt: "2026-12-01T09:00:00Z", duration: 20 });
   await add({ id: "fin", name: "final.mp4", mime: "video/mp4", ref, tags: ["reel-final"], createdAt: "2026-12-01T11:00:00Z" });
-  await addItem(newItem({ id: "r-review", type: "reel", status: "revision", title: "Reel listo para revisar", caption: "Copy de prueba", finalMediaId: "fin", suggestedAt: "2030-01-01T10:00" }));
+  await addItem(newItem({ id: "r-review", type: "reel", status: "revision", title: "Reel listo para revisar", caption: "Copy de prueba", finalMediaId: "fin", coverMediaId: "fin", suggestedAt: "2030-01-01T10:00" }));
   await addItem(newItem({ id: "r-pub", type: "reel", status: "terminado", title: "Reel publicado", publicacion: { estado: "PUBLICADO", publicadoEn: "2026-11-30T16:21:00-06:00", instagram: { enlace: "https://www.instagram.com/reel/PRUEBA/", estado: "publicado" }, tiktok: { estado: "programado" } }, seguimiento: { "24h": { alcance: 100 } }, aprendizaje: { conclusiones: "Repetir el gancho" } }));
   await addItem(newItem({ id: "r-alt", type: "reel", status: "revision", title: "Alternativa", finalMediaId: "fin", noPublicar: "Versión alternativa" }));
   await saveDoc("settings", { id: "aprendizaje-resumen", generado: "2026-12-01", reels_analizados: 55, alcance_mediana_general: 240, vista_mas_3s_mediana: 42, senales: ["señal positiva: tutoriales"], propuestas_de_plantilla: ["Abrir con el resultado"], organico_vs_pagado: "Sin pagado", no_disponible: ["Ventas por Reel"],
@@ -54,7 +52,7 @@ await page.check('[data-pi] [data-net="instagram"]'); await page.fill("[data-pi]
 ok(!(await page.evaluate(() => S.items.find(i => i.id === "r-review").publishRequest)), "No acepta programar en una fecha pasada");
 await page.fill("[data-pi] [data-at]", "2030-01-01T10:00"); await page.click("[data-pi] [data-sched]"); await page.waitForTimeout(700);
 let it = await page.evaluate(() => S.items.find(i => i.id === "r-review"));
-ok(it.publishRequest && it.publishRequest.mode === "schedule" && it.publishRequest.networks.join() === "instagram" && it.publishRequest.status === "pendiente" && it.publishRequest.approvedBy === "owner", "«Programar» guarda la aprobación (red, fecha, pendiente); no publica");
+ok(it.publishRequest && it.publishRequest.mode === "schedule" && it.publishRequest.networks.join() === "instagram" && it.publishRequest.status === "pendiente" && it.publishRequest.approvedBy === "owner", "«Programar» guarda la autorización (red, fecha, pendiente); no publica");
 ok(/Aprobado: programar 2030-01-01 10:00/.test(await page.locator("main").innerText()), "La tarjeta muestra la aprobación");
 await page.click("[data-pi] [data-cancel]"); await page.waitForTimeout(600);
 it = await page.evaluate(() => S.items.find(i => i.id === "r-review"));

@@ -77,5 +77,8 @@ rep('</style>', open(D + 'republicar.css', encoding='utf-8').read() + '</style>'
 rep('<a href="#carrusel" data-r="carrusel">Carrusel</a>', '<a href="#carrusel" data-r="carrusel">Carrusel</a>\n        <a href="#republicar" data-r="republicar" title="Fotos originales autorizadas, sin modificar">Republicar</a>')
 # Los carruseles de fotos originales no pasan por el editor de diseño (no se redibujan ni recomprimen)
 rep('const list=S.items.filter(i=>i.type==="carrusel");', 'const list=S.items.filter(i=>i.type==="carrusel"&&!(i.originalMedia||[]).length);')
+# --- «+ Nueva publicación»: un solo punto de entrada (fotos propias, inspiración, carrusel con plantillas o Reel)
+rep('<button class="qsave primary" id="qsave" type="button">+ Guardar inspiración</button>', '<a class="btn qnew" href="#nueva">+ Nueva publicación</a><button class="qsave primary" id="qsave" type="button">+ Guardar inspiración</button>')
+rep('<a href="#carrusel" data-r="carrusel">Carrusel</a>', '<a href="#nueva" data-r="nueva" title="Subir mis fotografías, desde una inspiración, carrusel o Reel">Nueva publicación</a>\n        <a href="#carrusel" data-r="carrusel">Carrusel</a>')
 open(p, 'w', encoding='utf-8').write(s)
 print('ok', len(s))

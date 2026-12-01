@@ -529,6 +529,27 @@ label.chk{display:flex!important;align-items:center;gap:8px;text-transform:none;
 @media (max-width:560px){.rep-ph{grid-template-columns:64px minmax(0,1fr)}.rep-ph img{width:64px;height:64px}.rep-ph .ctl{grid-column:1/-1;justify-content:flex-start}}
 .rep-steps label.chk,.rep-form label.chk{flex-direction:row;align-items:flex-start;gap:10px;text-align:left;line-height:1.4;min-height:44px;padding-top:4px}
 .rep-steps label.chk input,.rep-form label.chk input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--ink)}
+/* «+ Nueva publicación», Biblioteca, de quién son las fotos y recorte de Instagram */
+.qnew{white-space:nowrap;font-size:.78rem;padding:7px 14px}
+@media (max-width:760px){.qnew{display:none}}
+.nv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.nv-card{all:unset;box-sizing:border-box;display:grid;gap:6px;align-content:start;min-height:120px;padding:18px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);cursor:pointer;color:var(--fg);text-decoration:none!important}
+.nv-card b{font-family:var(--serif);font-size:1.25rem;font-weight:600;line-height:1.15}.nv-card span{color:var(--muted);font-size:.9rem}
+.nv-card:hover{border-color:var(--fg)}.nv-card:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.nv-card.primary-card{background:var(--ink);border-color:var(--ink)}.nv-card.primary-card b,.nv-card.primary-card span{color:var(--inkfg)}
+.rep-own{display:grid;gap:6px}
+.rep-own label.chk{flex-direction:row;align-items:flex-start;gap:10px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.rep-own input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--ink)}
+.rep-lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;max-height:60vh;overflow:auto}
+.rep-libit{position:relative;display:grid!important;gap:4px;text-transform:none!important;letter-spacing:0!important;font-weight:500!important;cursor:pointer}
+.rep-libit input{position:absolute;top:6px;left:6px;width:24px;height:24px;margin:0;accent-color:var(--ink);z-index:1}
+.rep-libit img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:2px solid var(--line);background:var(--surface2)}
+.rep-libit input:checked~img{border-color:var(--pink)}
+.rep-libit small{font-size:.72rem;color:var(--muted);overflow-wrap:anywhere}
+.rep-libn{position:absolute;top:6px;right:6px;min-width:24px;height:24px;border-radius:12px;background:var(--pink);color:#fff;font-weight:800;font-size:.8rem;display:grid;place-items:center}
+.rep-libn:empty{display:none}
+.rep-crop{margin-top:10px;border-color:var(--focusline);background:var(--focus)}
+.igp-full .igp-slide img{object-fit:contain;background:#fafafa}
 </style>
 
 <div class="app">
@@ -536,7 +557,7 @@ label.chk{display:flex!important;align-items:center;gap:8px;text-transform:none;
     <div class="top-in">
       <div class="topbar">
         <div class="brand"><span class="dots" aria-hidden="true"><i style="background:#54C1FA"></i><i style="background:#EA4566"></i><i style="background:#FFD400"></i><i style="background:#7ED957"></i></span><b>Balloon Store</b><span class="sub">Content HQ</span></div>
-        <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="qsave primary" id="qsave" type="button">+ Guardar inspiración</button><div class="storage" id="storageInfo">Conectando almacenamiento…</div></div>
+        <div class="row" style="gap:8px;flex-wrap:nowrap"><a class="btn qnew" href="#nueva">+ Nueva publicación</a><button class="qsave primary" id="qsave" type="button">+ Guardar inspiración</button><div class="storage" id="storageInfo">Conectando almacenamiento…</div></div>
       </div>
       <nav class="rail" id="rail" aria-label="Secciones">
         <a href="#hoy" data-r="hoy">Hoy</a>
@@ -560,6 +581,7 @@ label.chk{display:flex!important;align-items:center;gap:8px;text-transform:none;
         <a href="#fabrica" data-r="fabrica" title="Fábrica semanal con IA">Fábrica</a>
         <a href="#ia" data-r="ia" title="Generar con IA">IA</a>
         <a href="#copy" data-r="copy" title="Hooks, guiones y copies">Copies</a>
+        <a href="#nueva" data-r="nueva" title="Subir mis fotografías, desde una inspiración, carrusel o Reel">Nueva publicación</a>
         <a href="#carrusel" data-r="carrusel">Carrusel</a>
         <a href="#republicar" data-r="republicar" title="Fotos originales autorizadas, sin modificar">Republicar</a>
         <a href="#reel" data-r="reel">Reel</a>
@@ -3460,7 +3482,7 @@ VIEWS.inicio=main=>{const today=ymdL(new Date());const its=S.items.filter(i=>!i.
   const prog=its.filter(i=>mState(i)==="programado");
   main.innerHTML=`<div class="m-hello"><div class="eyebrow">${esc(dayLong(today))}</div><h1>Hoy</h1></div>
   <div class="m-kpis"><button type="button" class="m-kpi" data-go="#m_hoy"><b>${hoy.length}</b><span>Para hoy</span></button><button type="button" class="m-kpi${porAprobar.length?" hot":""}" data-go="#m_apr"><b>${porAprobar.length}</b><span>Por aprobar</span></button><button type="button" class="m-kpi" data-go="#m_prox"><b>${prog.length}</b><span>Programados</span></button></div>
-  <div class="m-actions"><button type="button" class="primary m-big" id="m_ins">+ Guardar inspiración</button><a class="btn m-big" href="#reels">Revisar Reels</a></div>
+  <div class="m-actions"><a class="btn primary m-big" href="#nueva" id="m_new">+ Nueva publicación</a><button type="button" class="m-big" id="m_ins">+ Guardar inspiración</button><a class="btn m-big" href="#reels">Revisar Reels</a></div>
   <section class="m-sec" id="m_hoy"><h2>Publicaciones de hoy</h2><div class="m-list">${hoy.map(i=>mRow(i,{showDay:false})).join("")||mEmpty("Nada programado para hoy.")}</div></section>
   <section class="m-sec" id="m_apr"><h2>Pendientes de aprobación <a href="#reels">Ver Reels</a></h2><div class="m-list">${porAprobar.slice(0,8).map(i=>mRow(i)).join("")||mEmpty("No hay nada esperando tu aprobación.")}</div>${porAprobar.length>8?`<p class="m-empty">Y ${porAprobar.length-8} más en el <a href="#panel">Tablero</a>.</p>`:""}</section>
   <section class="m-sec" id="m_prox"><h2>Próximos horarios <a href="#calendario">Calendario</a></h2><div class="m-list">${prox.slice(0,8).map(i=>mRow(i)).join("")||mEmpty("Sin publicaciones próximas con fecha.")}</div></section>
@@ -3625,10 +3647,10 @@ function mInit(){const bar=document.createElement("nav");bar.className="m-tabs";
 const RIGHTS_BASIS=[["escrito","Permiso escrito del titular (correo o mensaje)"],["distribuidor","Material oficial para distribuidores"],["propio","Contenido propio de Balloon Store"],["licencia","Licencia o contrato"],["otro","Otro (explícalo en la evidencia)"]];
 const REP_NETS=[["instagram","Instagram","caption"],["facebook","Facebook","captionFb"]];
 const REP_MAX=10;
-APPROVAL_FIELDS.push("originalMedia","useOriginals","rights","pubNetworks","pubAt","credit");
+APPROVAL_FIELDS.push("originalMedia","useOriginals","rights","pubNetworks","pubAt","credit","cropAck");
 const isRepost=it=>!!(it&&Array.isArray(it.originalMedia)&&it.originalMedia.length);
 async function sha256Hex(blob){if(!(window.crypto&&crypto.subtle))return"";const h=await crypto.subtle.digest("SHA-256",await blob.arrayBuffer());return[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,"0")).join("")}
-const rightsOk=r=>!!(r&&r.confirmed&&String(r.holder||"").trim()&&r.basis&&(String(r.evidence||"").trim()||r.evidenceMediaId));
+const rightsOk=r=>!!(r&&r.confirmed&&String(r.holder||"").trim()&&r.basis&&(r.basis==="propio"||String(r.evidence||"").trim()||r.evidenceMediaId));
 const basisLbl=k=>(RIGHTS_BASIS.find(b=>b[0]===k)||[k,k])[1];
 const capRisks=t=>AI_RISK.filter(([re])=>re.test(String(t||""))).map(([,w])=>w);
 
@@ -3647,6 +3669,7 @@ approvalIssues=function(it,opts={}){const out=approvalIssuesBase(it,opts);if(!is
     if(!t)out.push(`Falta la descripción de ${l}.`);
     else{const r=capRisks(t);if(r.length)out.push(`La descripción de ${l} ${r.join(" y ")}: quítalo antes de aprobar.`);
       if(it.credit&&(it.rights||{}).basis!=="propio"&&!t.toLowerCase().includes(String(it.credit).toLowerCase()))out.push(`La descripción de ${l} debe mencionar a ${it.credit} como creador original.`)}}
+  if(nets.includes("instagram")&&igWarnings(it).length&&it.cropAck!==finalMediaOf(it))out.push("Instagram recortará alguna foto: revisa la vista previa y decide si aceptas el recorte o cambias las fotos.");
   if(!it.pubAt)out.push("Elige la fecha y la hora.");else if(new Date(it.pubAt)<new Date())out.push("La fecha y hora elegidas ya pasaron.");
   return out};
 /* Mover la fecha en el Calendario mueve también la fecha aprobada: la aprobación deja de valer y vuelve a revisión. */
@@ -3658,19 +3681,35 @@ const fichaBase=VIEWS.ficha;
 VIEWS.ficha=main=>{const it=item(S.fichaId);if(isRepost(it)){S.repItem=it.id;return VIEWS.republicar(main)}return fichaBase(main)};
 if(typeof M_TABS!=="undefined")M_TABS[2][3].push("republicar");
 
-/* --- Asistente: enlace → fotos originales → permiso → originales sin modificar → crear --- */
-function repState(){if(!S.rep)S.rep={inspoId:"",url:"",creator:"",files:[],holder:"",basis:"",evidence:"",evidenceMediaId:"",confirmed:false,useOriginals:false,sourceText:""};return S.rep}
-function repStart(x){S.rep=null;const r=repState();if(x){r.inspoId=x.id;r.url=x.url||"";r.creator=x.creator||"";r.holder=x.creator||""}S.repItem=null;goHash("#republicar")}
+/* --- Asistente único para crear publicaciones con fotos originales ---
+   Modo «propias»: subir mis fotografías (o elegirlas de la Biblioteca), sin enlace.
+   Modo «inspiracion»: desde una inspiración de Instagram (enlace) con las fotos originales autorizadas.
+   En ambos: fotos tal cual (huella SHA-256) → de quién son → permiso si son de terceros → «Usar originales sin modificar» → crear. */
+function repState(){if(!S.rep)S.rep={mode:"inspiracion",owner:"terceros",inspoId:"",url:"",creator:"",files:[],holder:"",basis:"",evidence:"",evidenceMediaId:"",confirmed:false,useOriginals:false,sourceText:""};return S.rep}
+function repStart(x,mode){S.rep=null;const r=repState();r.mode=mode||"inspiracion";r.owner=r.mode==="inspiracion"?"terceros":"";
+  if(x){r.inspoId=x.id;r.url=x.url||"";r.creator=x.creator||"";r.holder=x.creator||""}S.repItem=null;goHash("#republicar")}
 async function repAddFiles(files,r){let n=0;
   for(const f of files){if(!/^image\//.test(f.type||"")){toast(`${f.name}: no es una imagen`);continue}
     if(r.files.length>=REP_MAX){toast(`Instagram admite hasta ${REP_MAX} fotos por carrusel`);break}
     const sha=await sha256Hex(f).catch(()=>"");const dup=sha&&S.media.find(m=>m.sha256===sha);
-    if(dup){if(!r.files.includes(dup.id))r.files.push(dup.id);n++;continue}
+    if(dup){if(!r.files.includes(dup.id))r.files.push(dup.id);repPrefillRights(r);toast(`${f.name} ya estaba en la Biblioteca: se reutiliza`);n++;continue}
     let w=0,h=0;try{const bm=await createImageBitmap(f);w=bm.width;h=bm.height;if(bm.close)bm.close()}catch(e){}
     const ref=await Store.putBlob(f);
-    const m={id:uid(),name:f.name,mime:f.type,size:f.size,w,h,sha256:sha,tags:["original-autorizado"],credit:r.creator||"",sourceUrl:r.url||"",ref,createdAt:nowISO()};
+    const m={id:uid(),name:f.name,mime:f.type,size:f.size,w,h,sha256:sha,tags:[r.owner==="propias"?"original-propia":"original-autorizado"],credit:r.owner==="terceros"?(r.holder||r.creator||""):"",sourceUrl:r.url||"",ref,createdAt:nowISO()};
     await Store.save("media",m);S.media.push(m);r.files.push(m.id);n++}
   return n}
+/* Si las fotos elegidas ya tienen derechos guardados en la Biblioteca, se proponen (la dueña los confirma) */
+function repPrefillRights(r){if(r.owner&&r.mode==="inspiracion")return;const rs=r.files.map(id=>(mediaById(id)||{}).rights).filter(Boolean);if(!rs.length||rs.length!==r.files.length)return;
+  const h=rs[0].holder;if(!rs.every(x=>x.holder===h&&x.basis===rs[0].basis))return;
+  if(rs[0].basis==="propio"){if(!r.owner)r.owner="propias"}else if(!r.owner||r.owner==="terceros"){r.owner="terceros";r.holder=r.holder||h;r.basis=r.basis||rs[0].basis;r.evidence=r.evidence||rs[0].evidence||""}}
+const libImages=()=>S.media.filter(m=>/^image\//.test(m.mime||"")&&!(m.tags||[]).some(t=>t==="evidencia-derechos"||t==="logo")).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+function repPickLibrary(r,done){const list=libImages();if(!list.length){toast("La Biblioteca todavía no tiene fotos");return}const sel=[];
+  const f=dlgOpen("Elegir de la Biblioteca",`<p class="src">Toca las fotos en el orden en que quieres agregarlas. No se vuelven a subir: se usa el mismo archivo.</p>
+   <div class="rep-lib">${list.slice(0,120).map(m=>`<label class="rep-libit"><input type="checkbox" value="${esc(m.id)}" ${r.files.includes(m.id)?"disabled":""}><img data-libimg="${esc(m.id)}" alt=""><span class="rep-libn" aria-hidden="true"></span><small>${esc(m.name||"")}${(m.rights&&m.rights.holder)?" · "+esc(m.rights.holder):""}${r.files.includes(m.id)?" · ya elegida":""}</small></label>`).join("")}</div>`,
+   async()=>{const room=REP_MAX-r.files.length;if(sel.length>room)toast(`Solo caben ${room} foto(s) más`);sel.slice(0,room).forEach(id=>{if(!r.files.includes(id))r.files.push(id)});repPrefillRights(r);done()},{saveLabel:"Agregar fotos",wide:true});
+  $$("[data-libimg]",f).forEach(img=>{const m=mediaById(img.dataset.libimg);if(m)Store.url(m.ref).then(u=>{if(u)img.src=u}).catch(()=>{})});
+  $$(".rep-libit input",f).forEach(c=>c.onchange=()=>{const i=sel.indexOf(c.value);if(c.checked&&i<0)sel.push(c.value);if(!c.checked&&i>=0)sel.splice(i,1);
+    $$(".rep-libit",f).forEach(l=>{const v=$("input",l).value;const k=sel.indexOf(v);$(".rep-libn",l).textContent=k<0?"":String(k+1)})})}
 const fmtKB=b=>b>1048576?(b/1048576).toFixed(1)+" MB":Math.max(1,Math.round(b/1024))+" KB";
 function photoRows(ids,{ctl=true}={}){return`<div class="rep-photos">${ids.map((id,i)=>{const m=mediaById(id);if(!m)return`<div class="rep-ph"><span class="rep-n">${i+1}</span><span class="m-warn">Foto no encontrada</span></div>`;
   return`<div class="rep-ph"><img data-repimg="${esc(m.id)}" alt="Foto ${i+1}"><div class="rep-meta"><b>${i+1}. ${esc(m.name)}</b><small>${m.w?`${m.w}×${m.h} px · `:""}${fmtKB(m.size||0)}${m.sha256?` · huella ${esc(m.sha256.slice(0,10))}…`:""}</small>${m.ref&&m.ref.localOnly?`<small class="m-warn">Guardada solo en este dispositivo (más de 20 MB)</small>`:""}</div>
@@ -3681,59 +3720,79 @@ function bindReorder(root,arr,after){const mv=(i,j)=>{if(j<0||j>=arr.length)retu
   $$("[data-rm]",root).forEach(b=>b.onclick=()=>{arr.splice(+b.dataset.rm,1);after()})}
 const REP_PHONE_TIP="En el iPhone, «Elegir archivo» › Archivos conserva el archivo exacto. Desde Fotos, el iPhone puede convertir HEIC a JPG.";
 
-function repCan(r){const x=r.inspoId?S.inspo.find(i=>i.id===r.inspoId):null;
-  const can={link:!!x,photos:r.files.length>0&&r.files.length<=REP_MAX,rights:rightsOk({holder:r.holder,basis:r.basis,evidence:r.evidence,evidenceMediaId:r.evidenceMediaId,confirmed:r.confirmed}),orig:!!r.useOriginals};
+function repCan(r){const x=r.inspoId?S.inspo.find(i=>i.id===r.inspoId):null;const own=r.mode==="propias";
+  const can={link:own||!!x,photos:r.files.length>0&&r.files.length<=REP_MAX,
+    rights:r.owner==="propias"||(r.owner==="terceros"&&rightsOk({holder:r.holder,basis:r.basis,evidence:r.evidence,evidenceMediaId:r.evidenceMediaId,confirmed:r.confirmed})),orig:!!r.useOriginals};
   can.ready=can.link&&can.photos&&can.rights&&can.orig;
-  can.miss=[!can.link&&"el enlace (toca «Usar este enlace»)",!can.photos&&"las fotos",!can.rights&&"el permiso",!can.orig&&"marcar «Usar originales sin modificar»"].filter(Boolean);return can}
-function repWizard(main){const r=repState();const x=r.inspoId?S.inspo.find(i=>i.id===r.inspoId):null;
+  can.miss=[!can.link&&"el enlace (toca «Usar este enlace»)",!can.photos&&"las fotos",!can.rights&&(r.owner?"el permiso del titular":"indicar de quién son las fotos"),!can.orig&&"marcar «Usar originales sin modificar»"].filter(Boolean);return can}
+function repWizard(main){const r=repState();const own=r.mode==="propias";const x=r.inspoId?S.inspo.find(i=>i.id===r.inspoId):null;
   const can=repCan(r);const ready=can.ready;const mine=S.items.filter(i=>isRepost(i)&&r.inspoId&&i.inspoId===r.inspoId);
-  main.innerHTML=head("Republicar con permiso","Publica en Balloon Store las fotos originales de otra cuenta, sin modificarlas, solo con el permiso de su titular. Nada se publica ni se programa desde aquí.")+
-  `<ol class="rep-steps">
-  <li class="panel"><div class="eyebrow">Paso 1 <span class="rep-ok" data-ok="link">${can.link?"✓":""}</span></div><h2>Publicación original</h2>
+  const stLink=`<li class="panel"><div class="eyebrow">Paso {n} <span class="rep-ok" data-ok="link">${can.link?"✓":""}</span></div><h2>Publicación original</h2>
    ${x?`<dl class="kv"><dt>Enlace</dt><dd>${linkA(x.url,x.url)}</dd><dt>Creador</dt><dd>${esc(x.creator||"—")}</dd><dt>Ficha</dt><dd><a href="#insp" data-goinsp="${esc(x.id)}">Ver la inspiración</a></dd></dl><button type="button" id="rp_chg">Usar otro enlace</button>`
    :`<label>Enlace de Instagram<input id="rp_url" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://www.instagram.com/p/…" value="${esc(r.url)}"></label><button type="button" class="primary" id="rp_link">Usar este enlace</button><p class="src">Se guarda también en Inspiración (sin duplicados).</p>`}
-   ${mine.length?`<p class="src">Ya creaste ${mine.length} publicación(es) desde esta inspiración: ${mine.map(i=>`<a href="#ficha" data-fi="${esc(i.id)}">${esc(i.title)}</a>`).join(", ")}</p>`:""}</li>
-  <li class="panel"><div class="eyebrow">Paso 2 <span class="rep-ok" data-ok="photos">${can.photos?"✓":""}</span></div><h2>Fotos originales autorizadas</h2>
-   <p class="src">Adjunta los archivos que te dio el titular o tu distribuidor, en el orden del carrusel original. No uses capturas de pantalla. Content HQ guarda cada archivo tal cual, con su huella digital (SHA-256).</p>
-   <div class="row"><button type="button" class="primary" id="rp_pick">Adjuntar fotos</button><input type="file" id="rp_files" accept="image/*" multiple hidden><span class="src" id="rp_up"></span></div>
-   <p class="src">${REP_PHONE_TIP}</p>${r.files.length?photoRows(r.files):""}</li>
-  <li class="panel"><div class="eyebrow">Paso 3 <span class="rep-ok" data-ok="rights">${can.rights?"✓":""}</span></div><h2>Permiso de uso</h2>
-   <div class="f2"><label>Titular de las fotos<input id="rp_holder" value="${esc(r.holder)}" placeholder="@anagramballoons"></label><label>En qué se basa el permiso<select id="rp_basis"><option value="">Elige…</option>${optList(RIGHTS_BASIS,r.basis)}</select></label></div>
+   ${mine.length?`<p class="src">Ya creaste ${mine.length} publicación(es) desde esta inspiración: ${mine.map(i=>`<a href="#ficha" data-fi="${esc(i.id)}">${esc(i.title)}</a>`).join(", ")}</p>`:""}</li>`;
+  const stPhotos=`<li class="panel"><div class="eyebrow">Paso {n} <span class="rep-ok" data-ok="photos">${can.photos?"✓":""}</span></div><h2>${own?"Tus fotografías":"Fotos originales autorizadas"}</h2>
+   <p class="src">${own?"Sube una o varias fotos (hasta 10) o elige las que ya están en la Biblioteca. Si es carrusel, ordénalas.":"Adjunta los archivos que te dio el titular o tu distribuidor, en el orden del carrusel original. No uses capturas de pantalla."} Content HQ guarda cada archivo tal cual, con su huella digital (SHA-256), en la Biblioteca.</p>
+   <div class="row"><button type="button" class="primary" id="rp_pick">${own?"Subir fotos":"Adjuntar fotos"}</button><button type="button" id="rp_lib">Elegir de la Biblioteca</button><input type="file" id="rp_files" accept="image/*" multiple hidden><span class="src" id="rp_up"></span></div>
+   <p class="src">${REP_PHONE_TIP}</p>${r.files.length?photoRows(r.files):""}</li>`;
+  const third=`<div class="f2"><label>Titular de las fotos<input id="rp_holder" value="${esc(r.holder)}" placeholder="@cuenta o nombre"></label><label>En qué se basa el permiso<select id="rp_basis"><option value="">Elige…</option>${optList(RIGHTS_BASIS.filter(b=>b[0]!=="propio"),r.basis)}</select></label></div>
    <label>Evidencia (quién lo autorizó, cuándo y dónde)<textarea id="rp_ev" rows="3" placeholder="Ej.: correo de nuestro distribuidor del 1 dic con los archivos y el permiso para redes sociales.">${esc(r.evidence)}</textarea></label>
    <div class="row"><button type="button" id="rp_evpick">${r.evidenceMediaId?"Cambiar comprobante":"Adjuntar comprobante (opcional)"}</button><input type="file" id="rp_evfile" accept="image/*,application/pdf" hidden>${r.evidenceMediaId?`<span class="chip s-terminado">Comprobante guardado</span>`:""}</div>
-   <label class="chk"><input type="checkbox" id="rp_conf" ${r.confirmed?"checked":""}> Confirmo que Balloon Store tiene permiso del titular para publicar estas fotos en sus redes.</label></li>
-  <li class="panel"><div class="eyebrow">Paso 4 <span class="rep-ok" data-ok="orig">${can.orig?"✓":""}</span></div><h2>Usar originales sin modificar</h2>
-   <label class="chk"><input type="checkbox" id="rp_orig" ${r.useOriginals?"checked":""}> Usar originales sin modificar: sin recortes, filtros, textos ni elementos encima.</label>
-   <p class="src">Se publicarán exactamente estos archivos. El crédito al creador va en la descripción, no sobre las fotos.</p>
-   <label>Texto de la publicación original (opcional, para que Claude lo adapte)<textarea id="rp_src" rows="2" placeholder="Pega aquí el texto original">${esc(r.sourceText)}</textarea></label></li>
-  </ol>
-  <div class="panel rep-go"><button type="button" class="primary m-big" id="rp_create" ${ready?"":"disabled"}>Crear publicación para Balloon Store</button>
+   <label class="chk"><input type="checkbox" id="rp_conf" ${r.confirmed?"checked":""}> Confirmo que Balloon Store tiene permiso del titular para publicar estas fotos en sus redes.</label>`;
+  const stRights=`<li class="panel"><div class="eyebrow">Paso {n} <span class="rep-ok" data-ok="rights">${can.rights?"✓":""}</span></div><h2>${own?"¿De quién son las fotos?":"Permiso de uso"}</h2>
+   ${own?`<div class="rep-own" role="radiogroup" aria-label="De quién son las fotos"><label class="chk"><input type="radio" name="rp_own" id="rp_own_p" value="propias" ${r.owner==="propias"?"checked":""}> Son fotos propias de Balloon Store</label><label class="chk"><input type="radio" name="rp_own" id="rp_own_t" value="terceros" ${r.owner==="terceros"?"checked":""}> Son de otra persona o marca (necesito su permiso)</label></div>`:""}
+   ${r.owner==="terceros"?third:""}</li>`;
+  const stOrig=`<li class="panel"><div class="eyebrow">Paso {n} <span class="rep-ok" data-ok="orig">${can.orig?"✓":""}</span></div><h2>Usar originales sin modificar</h2>
+   <label class="chk"><input type="checkbox" id="rp_orig" ${r.useOriginals?"checked":""}> Usar originales sin modificar: sin recortes, filtros, textos, marcas de agua ni elementos encima.</label>
+   <p class="src">Se publicarán exactamente estos archivos. Si hay crédito al creador, va en la descripción, no sobre las fotos. Si Instagram necesitara recortar alguna, te lo mostraremos para que decidas.</p>
+   <label>${own?"¿Qué muestran las fotos? (opcional, ayuda a Claude con la descripción)":"Texto de la publicación original (opcional, para que Claude lo adapte)"}<textarea id="rp_src" rows="2" placeholder="${own?"Ej.: arco de globos dorados y blancos para una graduación":"Pega aquí el texto original"}">${esc(r.sourceText)}</textarea></label></li>`;
+  const steps=(own?[stPhotos,stRights,stOrig]:[stLink,stPhotos,stRights,stOrig]).map((h,i)=>h.replace("Paso {n}","Paso "+(i+1)));
+  main.innerHTML=head(own?"Crear publicación desde mis fotografías":"Republicar con permiso",own?"Sube tus fotos originales o elígelas de la Biblioteca. Se publican tal cual, solo cuando tú lo apruebes.":"Publica en Balloon Store las fotos originales de otra cuenta, sin modificarlas, solo con el permiso de su titular. Nada se publica ni se programa desde aquí.",`<a class="btn" href="#nueva">Otro tipo de publicación</a>`)+
+  `<ol class="rep-steps">${steps.join("")}</ol>
+  <div class="panel rep-go"><button type="button" class="primary m-big" id="rp_create" ${ready?"":"disabled"}>${own?"Crear publicación":"Crear publicación para Balloon Store"}</button>
    <p class="src" id="rp_miss">${ready?"Todo listo. Se creará como borrador pendiente de tu aprobación.":"Falta: "+esc(can.miss.join(", "))+"."}</p></div>`;
   bindPhotoImgs(main);bindReorder(main,r.files,route);
   const refresh=()=>{const c=repCan(r);const b=$("#rp_create",main);if(b)b.disabled=!c.ready;const m=$("#rp_miss",main);if(m)m.textContent=c.ready?"Todo listo. Se creará como borrador pendiente de tu aprobación.":"Falta: "+c.miss.join(", ")+".";
     $$("[data-ok]",main).forEach(e=>e.textContent=c[e.dataset.ok]?"✓":"")};
   const val=(id,k,ev="input")=>{const el=$(id,main);if(el)el.addEventListener(ev,()=>{r[k]=el.type==="checkbox"?el.checked:el.value;refresh()})};
   val("#rp_holder","holder");val("#rp_basis","basis","change");val("#rp_ev","evidence");val("#rp_conf","confirmed","change");val("#rp_orig","useOriginals","change");val("#rp_src","sourceText");val("#rp_url","url");
+  $$('input[name="rp_own"]',main).forEach(o=>o.onchange=()=>{r.owner=o.value;if(r.owner==="propias"){r.confirmed=false}route()});
   const on=(id,fn)=>{const b=$(id,main);if(b)b.onclick=fn};
   on("#rp_chg",()=>{r.inspoId="";r.url="";route()});
   on("#rp_link",async()=>{const u=String(($("#rp_url",main)||{}).value||"").trim();if(!/^https?:\/\/\S+\.\S+/i.test(u)&&!/instagram\.com\//i.test(u)){toast("Pega un enlace válido");return}
     const res=await inspoQuickSave({url:u,source:"Republicar con permiso"});const doc=res.dup||res.doc;r.inspoId=doc.id;r.url=doc.url;r.creator=doc.creator||"";if(!r.holder)r.holder=r.creator;toast(res.dup?"Ya la tenías guardada: se usará esa ficha":"Guardada en Inspiración");route()});
   $$("[data-goinsp]",main).forEach(a=>a.onclick=e=>{e.preventDefault();S.inspId=a.dataset.goinsp;goHash("#insp")});
   $$("[data-fi]",main).forEach(a=>a.onclick=e=>{e.preventDefault();S.fichaId=a.dataset.fi;goHash("#ficha")});
-  on("#rp_pick",()=>$("#rp_files",main).click());
+  on("#rp_pick",()=>$("#rp_files",main).click());on("#rp_lib",()=>repPickLibrary(r,route));
   $("#rp_files",main).onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;$("#rp_up",main).textContent="Guardando "+fs.length+" foto(s)…";
     try{const n=await repAddFiles(fs,r);toast(n+" foto(s) agregada(s)")}catch(err){toast("No se guardó: "+(err.message||err))}route()};
   on("#rp_evpick",()=>$("#rp_evfile",main).click());
-  $("#rp_evfile",main).onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const ref=await Store.putBlob(f);const m={id:uid(),name:f.name,mime:f.type,size:f.size,tags:["evidencia-derechos"],ref,createdAt:nowISO()};
+  const evf=$("#rp_evfile",main);if(evf)evf.onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const ref=await Store.putBlob(f);const m={id:uid(),name:f.name,mime:f.type,size:f.size,tags:["evidencia-derechos"],ref,createdAt:nowISO()};
     await Store.save("media",m);S.media.push(m);r.evidenceMediaId=m.id;toast("Comprobante guardado")}catch(err){toast("No se guardó: "+(err.message||err))}route()};
-  on("#rp_create",async()=>{if(!repCan(r).ready)return;const x2=r.inspoId?S.inspo.find(i=>i.id===r.inspoId):null;const credit=(r.holder||r.creator||"").trim();
-    const it=newItem({type:"carrusel",status:"revision",pubStatus:"pendiente",title:"Republicar · "+(credit||"publicación"),originalMedia:[...r.files],useOriginals:true,
-      rights:{holder:r.holder.trim(),basis:r.basis,evidence:r.evidence.trim(),evidenceMediaId:r.evidenceMediaId||"",confirmed:true,confirmedBy:"owner",at:nowISO()},
+  on("#rp_create",async()=>{if(!repCan(r).ready)return;const x2=r.inspoId?S.inspo.find(i=>i.id===r.inspoId):null;const mine2=r.owner==="propias";
+    const rights=mine2?{holder:BRAND.name,basis:"propio",evidence:"Fotos propias de Balloon Store",evidenceMediaId:"",confirmed:true,confirmedBy:"owner",at:nowISO()}
+      :{holder:r.holder.trim(),basis:r.basis,evidence:r.evidence.trim(),evidenceMediaId:r.evidenceMediaId||"",confirmed:true,confirmedBy:"owner",at:nowISO()};
+    const credit=mine2?"":(r.holder||r.creator||"").trim();
+    const it=newItem({type:"carrusel",status:"revision",pubStatus:"pendiente",origin:own?"fotos":"inspiracion",title:mine2?"Mis fotos · "+fmtDT(nowISO()):"Republicar · "+(credit||"publicación"),originalMedia:[...r.files],useOriginals:true,rights,
       credit,sourceUrl:r.url||"",sourceText:r.sourceText||"",inspoId:r.inspoId||"",refs:x2?[{kind:"inspiracion",id:x2.id,label:(x2.creator||"Inspiración")+" · "+inspoCol(x2),url:x2.url}]:[],
-      line:"Globos metálicos Anagram",pubNetworks:["instagram","facebook"],pubAt:"",caption:"",captionFb:"",sameCaption:true});
-    logIt(it,"Creada desde «Republicar con permiso» con "+it.originalMedia.length+" foto(s) original(es)");await addItem(it);
+      line:/anagram/i.test(credit)?"Globos metálicos Anagram":"",pubNetworks:["instagram","facebook"],pubAt:"",caption:"",captionFb:"",sameCaption:true});
+    logIt(it,(own?"Creada desde «Subir mis fotografías»":"Creada desde «Republicar con permiso»")+" con "+it.originalMedia.length+" foto(s) original(es)");await addItem(it);
+    /* Los derechos y la atribución quedan también en cada foto de la Biblioteca, para reutilizarlas después */
+    for(const id of it.originalMedia){const m=mediaById(id);if(!m)continue;m.rights={holder:rights.holder,basis:rights.basis,evidence:rights.evidence,evidenceMediaId:rights.evidenceMediaId,at:rights.at};if(credit)m.credit=credit;
+      m.tags=[...(m.tags||[]).filter(t=>t!=="original-propia"&&t!=="original-autorizado"),mine2?"original-propia":"original-autorizado"];
+      m.usedIn=[...new Set([...(m.usedIn||[]),it.id])];await Store.save("media",m)}
     if(x2){histAdd(x2,"Republicación creada: "+it.title);if(x2.status!=="utilizada")x2.status="en_produccion";await saveDoc("inspo",x2)}
     S.rep=null;S.repItem=it.id;toast("Publicación creada como borrador pendiente de aprobación");route()})}
+
+/* «+ Nueva publicación»: un solo punto de entrada que reutiliza los flujos existentes */
+VIEWS.nueva=main=>{main.innerHTML=head("Nueva publicación","Elige cómo quieres crearla. Todo queda como borrador hasta que lo apruebes.")+
+  `<div class="nv-grid">
+   <button type="button" class="nv-card primary-card" id="nv_fotos"><b>Subir mis fotografías</b><span>Una o varias fotos originales desde tu iPhone o computadora, o de la Biblioteca. Se publican sin modificar.</span></button>
+   <button type="button" class="nv-card" id="nv_insp"><b>Desde una inspiración de Instagram</b><span>Pega el enlace y adjunta las fotos originales autorizadas por su titular.</span></button>
+   <a class="nv-card" href="#carrusel"><b>Diseñar un carrusel con plantillas</b><span>Editor por capas con textos y la marca de Balloon Store.</span></a>
+   <a class="nv-card" href="#publicar"><b>Reel con video</b><span>Sube un video y Claude prepara la edición para que la apruebes.</span></a></div>`;
+  $("#nv_fotos",main).onclick=()=>repStart(null,"propias");$("#nv_insp",main).onclick=()=>repStart(null,"inspiracion")};
+if(typeof M_TABS!=="undefined")M_TABS[0][3].push("nueva");
 
 /* --- Vista previa como en Instagram (las fotos se ven completas; Instagram recorta todas a la proporción de la primera) --- */
 const igR=m=>{const r=m&&m.w&&m.h?m.w/m.h:0.8;return Math.min(1.91,Math.max(0.8,r))};
@@ -3758,24 +3817,27 @@ function bindIgPreview(root,it,net="instagram"){const fig=$(".igp",root);if(!fig
   const mas=$(".igp-mas",fig);if(mas)mas.onclick=()=>{const t=$(".igp-txt",fig);const full=t.dataset.full==="1";t.textContent=full?cap.split("\n").slice(0,2).join("\n").slice(0,125)+"…":cap;t.dataset.full=full?"0":"1";mas.textContent=full?"Ver descripción completa":"Ver menos"}}
 
 /* --- Descripción comercial: Claude dentro de la página (permiso de la dueña) o plantilla sin IA --- */
-function repTemplate(it){const cr=it.credit||"";const tags=["#globos","#globosmetalicos","#decoracionconglobos","#decoradoras","#fiestas","#balloonstore"];
+function repTemplate(it){const cr=it.credit||"";const own=(it.rights||{}).basis==="propio";const tags=["#globos","#globosmetalicos","#decoracionconglobos","#decoradoras","#fiestas","#balloonstore"];
   if(/navidad|navideñ|christmas|winter|invierno|frost|nieve|season/i.test((it.sourceText||"")+" "+(it.title||"")))tags.splice(2,0,"#globosnavideños","#decoracionnavideña");
   if(/anagram/i.test(cr+" "+(it.line||"")))tags.push("#anagram");
-  return[`✨ Te compartimos esta idea${cr?" de "+cr:""} para inspirar tus próximas decoraciones con globos.`,"",cr?`📸 Fotos y diseño: ${cr}`:"","",
+  const desc=String(it.sourceText||"").trim().split("\n")[0].slice(0,180);
+  return[own?(desc?`✨ ${desc.charAt(0).toUpperCase()+desc.slice(1)}${/[.!?…]$/.test(desc)?"":"."}`:"✨ Ideas reales para tu próxima decoración con globos."):`✨ Te compartimos esta idea${cr?" de "+cr:""} para inspirar tus próximas decoraciones con globos.`,"",cr?`📸 Fotos y diseño: ${cr}`:"","",
     `En ${BRAND.name} encuentras globos para tus montajes y eventos. Pregúntanos por los modelos que te gustaron.`,`🛒 Visita ${BRAND.site} o escríbenos por WhatsApp para hacer tu pedido.`,"",[...new Set(tags)].join(" ")].filter((l,i,a)=>!(l===""&&(i===0||a[i-1]===""))).join("\n")}
-function repPrompt(it){return`Eres el copywriter de ${BRAND.name} (${BRAND.site}), tienda mexicana de globos que vende a ${BRAND.audiences.join(", ")}.
-Escribe UNA descripción para Instagram y Facebook en español de México para republicar, con permiso, las fotos originales de ${it.credit||"otra cuenta"}.
-Texto de la publicación original: «${String(it.sourceText||"(no disponible)").slice(0,800)}»
-Reglas obligatorias:
-- Destaca los globos que se ven, sin inventar modelos, nombres de colección, medidas ni colores que no estén en el texto original.
-- Menciona a ${it.credit||"la cuenta original"} como creador original de las fotos.
+function repPrompt(it,withImages){const own=(it.rights||{}).basis==="propio";return`Eres el copywriter de ${BRAND.name} (${BRAND.site}), tienda mexicana de globos que vende a ${BRAND.audiences.join(", ")}.
+${own?`Escribe UNA descripción para Instagram y Facebook en español de México para ${it.originalMedia.length>1?"un carrusel con fotos":"una foto"} propia(s) de ${BRAND.name}.
+Lo que la dueña dice de las fotos: «${String(it.sourceText||"(no lo indicó)").slice(0,800)}»`:`Escribe UNA descripción para Instagram y Facebook en español de México para republicar, con permiso, las fotos originales de ${it.credit||"otra cuenta"}.
+Texto de la publicación original: «${String(it.sourceText||"(no disponible)").slice(0,800)}»`}
+${withImages?"Te adjunto las fotos: describe solo lo que se ve en ellas.\n":""}Reglas obligatorias:
+- Destaca los globos que se ven, sin inventar modelos, marcas, nombres de colección, medidas ni colores que no estén en las fotos o en el texto.
+${own?"- No acredites a otra cuenta: las fotos son de Balloon Store.":`- Menciona a ${it.credit||"la cuenta original"} como creador original de las fotos.`}
 - Invita a conocer los globos en ${BRAND.name} y cierra con un llamado a comprar en ${BRAND.site} o por WhatsApp.
 - NO menciones precios, existencias, disponibilidad, descuentos, envíos ni fechas de entrega.
 - Tono cercano y comercial, 2 a 4 emojis como máximo, entre 6 y 10 hashtags en español al final (puede ir #balloonstore).
 Responde solo con el texto de la descripción, sin comillas ni explicaciones.`}
 async function repGenerate(it){const s=await getSample();
   if(!s)return{text:repTemplate(it),source:"plantilla",note:"Claude no está disponible en esta vista: se usó la plantilla."};
-  try{const r=await s(repPrompt(it),{modelTier:"default"});let t=String((r&&r.text)||"").trim().replace(/^["«]|["»]$/g,"");if(!t)throw{code:"vacío"};
+  let images;try{const lim=typeof s.limits==="function"?await s.limits():null;if(lim&&lim.images){images=[];for(const id of it.originalMedia.slice(0,4)){const m=mediaById(id);const bl=m&&await Store.getBlob(m.ref).catch(()=>null);if(bl&&bl.size<8e6)images.push(bl)}}}catch(e){images=undefined}
+  try{const r=await s(repPrompt(it,!!(images&&images.length)),{modelTier:"default",...(images&&images.length?{images}:{})});let t=String((r&&r.text)||"").trim().replace(/^["«]|["»]$/g,"");if(!t)throw{code:"vacío"};
     if(it.credit&&!t.toLowerCase().includes(it.credit.toLowerCase()))t+=`\n\n📸 Fotos: ${it.credit}`;return{text:t,source:"claude"}}
   catch(e){return{text:repTemplate(it),source:"plantilla",note:e&&e.code==="not_granted"?"No diste permiso para usar Claude: se usó la plantilla.":"Claude no respondió: se usó la plantilla."}}}
 
@@ -3801,6 +3863,13 @@ async function metricoolPreflight(it){const checks=[];const add=(ok,t)=>checks.p
   add(METRICOOL_SEND_ENABLED,"Envío a Metricool activado por la dueña (hoy: desactivado)");
   return checks}
 
+/* --- Recorte de Instagram: se muestra y la dueña decide; los archivos nunca se recortan en Content HQ --- */
+function repCropHTML(it){const w=igWarnings(it);if(!w.length||!(it.pubNetworks||[]).includes("instagram"))return"";const ok=it.cropAck===finalMediaOf(it);
+  return`<div class="panel rep-crop"><h2>Recorte en Instagram</h2>${w.map(x=>`<p class="warn" style="margin:0">${esc(x)}</p>`).join("")}
+   <p class="src">Content HQ no recorta tus archivos. La vista previa muestra cómo los recortaría Instagram al publicarlos.</p>
+   <div class="row"><button type="button" id="re_full">${S.repFull?"Ver como recorta Instagram":"Ver fotos completas"}</button>
+   ${ok?`<span class="chip s-terminado">Aceptaste el recorte de Instagram</span><button type="button" id="re_crop_no">Cambiar decisión</button>`:`<button type="button" class="primary" id="re_crop">Acepto el recorte de Instagram</button>`}</div>
+   <p class="src">Si no lo aceptas, cambia el orden (la primera foto define el formato), quita la foto o publica solo en Facebook.</p></div>`}
 /* --- Pantalla de la publicación: vista previa, descripción, redes, fecha y aprobación --- */
 function repApHTML(it){const iss=approvalIssues(it,{source:"republicar"});return`<h2>Aprobación</h2>${it.approval?`<div class="m-ok"><b>Aprobaste esta versión</b> el ${esc(fmtDT(it.approval.at))}: ${esc((it.pubNetworks||[]).map(n=>(REP_NETS.find(x=>x[0]===n)||[,n])[1]).join(" y "))} · ${esc(String(it.pubAt||"").replace("T"," "))} · huella ${esc(it.approval.rev)}.</div>
       <p class="src">Todavía no se programa: el envío a Metricool está desactivado. Si cambias algo, vuelve a revisión.</p><button type="button" id="re_unap">Quitar aprobación</button>`
@@ -3808,9 +3877,11 @@ function repApHTML(it){const iss=approvalIssues(it,{source:"republicar"});return
       <p class="src">Apruebas exactamente: las ${it.originalMedia.length} fotos en este orden, la descripción de cada red, las redes y la fecha y hora.</p>`}`}
 function repEditor(main,it){const st=typeof mState==="function"?mState(it):"";const warn=igWarnings(it);const net=S.repNet==="facebook"&&(it.pubNetworks||[]).includes("facebook")?"facebook":"instagram";
   const r=it.rights||{};
-  main.innerHTML=head(esc(it.title),`Republicación con permiso${it.credit?" · fotos de "+esc(it.credit):""}. Borrador hasta que lo apruebes. Nada se programa desde aquí.`,`<span id="re_st">${st?stChip(st):""}</span><button type="button" id="re_new">Nueva republicación</button><a class="btn" href="#calendario">Calendario</a>`)+
+  const ownP=r.basis==="propio";
+  main.innerHTML=head(esc(it.title),`${ownP?"Publicación con tus fotografías originales":"Republicación con permiso"}${it.credit?" · fotos de "+esc(it.credit):""}. Borrador hasta que lo apruebes. Nada se programa desde aquí.`,`<span id="re_st">${st?stChip(st):""}</span><a class="btn" href="#nueva" id="re_new">+ Nueva publicación</a><a class="btn" href="#calendario">Calendario</a>`)+
   `<div class="rep-grid"><section><div class="row rep-pvtabs">${(it.pubNetworks||[]).length>1?REP_NETS.filter(([k])=>(it.pubNetworks||[]).includes(k)).map(([k,l])=>`<button type="button" data-pvnet="${k}" class="${k===net?"on":""}">Vista ${l}</button>`).join(""):""}</div>
-    <div id="re_pv">${igPreviewHTML(it,net)}</div>${warn.map(w=>`<p class="warn" style="margin-top:8px">${esc(w)}</p>`).join("")}
+    <div id="re_pv" class="${S.repFull?"igp-full":""}">${igPreviewHTML(it,net)}</div>${(it.pubNetworks||[]).includes("instagram")?"":warn.map(w=>`<p class="warn" style="margin-top:8px">${esc(w)}</p>`).join("")}
+    <div id="re_crop_box">${repCropHTML(it)}</div>
     <p class="src" style="text-align:center">Vista previa aproximada. Las fotos son los archivos originales, sin modificar.</p></section>
    <section class="rep-form">
     <div class="panel"><h2>Descripción</h2>
@@ -3824,7 +3895,7 @@ function repEditor(main,it){const st=typeof mState==="function"?mState(it):"";co
      <label>Fecha y hora (Ciudad de México)<input type="datetime-local" id="re_at" value="${esc(String(it.pubAt||"").slice(0,16))}"></label>
      <p class="src">Consulta los mejores horarios en <a href="#analisis">Resultados IG</a>. Elegir la fecha no programa nada.</p></div>
     <div class="panel"><h2>Fotos originales</h2>${photoRows(it.originalMedia)}<p class="src">Cambiar una foto o su orden anula la aprobación.</p></div>
-    <div class="panel"><h2>Permiso de uso</h2><dl class="kv"><dt>Titular</dt><dd>${esc(r.holder||"—")}</dd><dt>Base</dt><dd>${esc(basisLbl(r.basis||"—"))}</dd><dt>Evidencia</dt><dd>${esc(r.evidence||"—")}${r.evidenceMediaId?" · comprobante guardado":""}</dd><dt>Confirmado</dt><dd>${r.confirmed?"Sí, por la dueña · "+esc(fmtDT(r.at)):"No"}</dd><dt>Original</dt><dd>${it.sourceUrl?linkA(it.sourceUrl,"Publicación original"):"—"}</dd></dl>
+    <div class="panel"><h2>${ownP?"Fotos propias":"Permiso de uso"}</h2>${ownP?`<p class="src">Fotos propias de Balloon Store (confirmado por la dueña · ${esc(fmtDT(r.at))}).</p>`:""}<dl class="kv" ${ownP?"hidden":""}><dt>Titular</dt><dd>${esc(r.holder||"—")}</dd><dt>Base</dt><dd>${esc(basisLbl(r.basis||"—"))}</dd><dt>Evidencia</dt><dd>${esc(r.evidence||"—")}${r.evidenceMediaId?" · comprobante guardado":""}</dd><dt>Confirmado</dt><dd>${r.confirmed?"Sí, por la dueña · "+esc(fmtDT(r.at)):"No"}</dd><dt>Original</dt><dd>${it.sourceUrl?linkA(it.sourceUrl,"Publicación original"):"—"}</dd></dl>
      <button type="button" id="re_rights">Editar permiso</button></div>
     <div class="panel" id="re_ap">${repApHTML(it)}</div>
     <details class="panel"><summary><b>Metricool: integración preparada (desactivada)</b></summary>
@@ -3852,7 +3923,11 @@ function repEditor(main,it){const st=typeof mState==="function"?mState(it):"";co
   function bindAp(){const ap=$("#re_ap",main);if(!ap)return;ap.innerHTML=repApHTML(it);
     const ok=$("#re_ok",ap);if(ok)ok.onclick=async()=>{clearTimeout(tmr);if(await approveContent(it,{source:"republicar"}))toast("Aprobada. No se programó nada: el envío a Metricool está desactivado.");route()};
     const un=$("#re_unap",ap);if(un)un.onclick=async()=>{await revokeApproval(it,"Aprobación retirada por la dueña");toast("Aprobación quitada");route()}}
-  bindAp();$("#re_new",main).onclick=()=>repStart(null);
+  bindAp();
+  const cropBind=()=>{const box=$("#re_crop_box",main);if(!box)return;box.innerHTML=repCropHTML(it);
+    const fl=$("#re_full",box);if(fl)fl.onclick=()=>{S.repFull=!S.repFull;route()};
+    const c1=$("#re_crop",box);if(c1)c1.onclick=async()=>{it.cropAck=finalMediaOf(it);logIt(it,"La dueña aceptó el recorte de Instagram");await touch(it,true);route()};
+    const c0=$("#re_crop_no",box);if(c0)c0.onclick=async()=>{delete it.cropAck;await touch(it,true);route()}};cropBind();
   $("#re_pre",main).onclick=async()=>{const out=$("#re_preout",main);out.innerHTML=`<span class="spin"></span>Comprobando…`;const ch=await metricoolPreflight(it);
     out.innerHTML=`<ul class="rep-checks">${ch.map(c=>`<li class="${c.ok?"ok":"no"}">${c.ok?"✓":"✗"} ${esc(c.t)}</li>`).join("")}</ul><p class="src">Lo que se enviaría (no se envía):</p><pre class="mono">${esc(JSON.stringify(metricoolPayloads(it),null,2))}</pre>`}}
 

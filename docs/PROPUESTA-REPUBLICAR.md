@@ -161,3 +161,55 @@ Si algo falla, no se envía nada.
 
 - `metricoolPayloads(it)` muestra exactamente qué se enviaría, sin enviarlo.
 - Si los textos de Instagram y Facebook son distintos, se mandan dos publicaciones, una por cada texto.
+
+## 6. «+ Nueva publicación» › «Subir mis fotografías» (implementado en la rama)
+
+Es el mismo asistente y la misma pantalla de publicación que «Republicar con permiso», sin enlace de Instagram. No hay un sistema aparte.
+
+**Dónde está:**
+
+- **Computadora:** botón **+ Nueva publicación** arriba, o Crear › Nueva publicación.
+- **iPhone:** Inicio › **+ Nueva publicación**.
+
+**La pantalla «Nueva publicación» ofrece cuatro caminos:**
+
+- Subir mis fotografías (`repStart(null,"propias")`).
+- Desde una inspiración de Instagram.
+- Diseñar un carrusel con plantillas (el editor existente).
+- Reel con video («Publicar video»).
+
+**Flujo de «Subir mis fotografías»**
+
+1. **Fotos:**
+   - Se suben desde el iPhone o la computadora, o se eligen en la **Biblioteca** sin volver a subirlas.
+   - Un archivo idéntico (misma SHA-256) se reutiliza en lugar de duplicarse.
+   - Se guardan tal cual en la Biblioteca y se pueden ordenar con ↑ y ↓.
+2. **¿De quién son?**
+   - **Propias de Balloon Store:** sin crédito.
+   - **De terceros:** titular, base del permiso, evidencia y confirmación obligatorios. El crédito es obligatorio en la descripción.
+3. **«Usar originales sin modificar»:** obligatorio. Sin recortes, filtros, textos, marcas de agua ni IA.
+4. **«Crear publicación»:** carrusel en estado «Por aprobar», con `origin: "fotos"`.
+
+**Derechos guardados en cada foto de la Biblioteca (`media.rights`, `media.credit`, `media.usedIn`).** Al reutilizar una foto, el asistente propone esos mismos derechos.
+
+**Descripción con Claude**
+
+- Usa lo que escribas sobre las fotos.
+- Si la página tiene permiso para enviar imágenes a Claude, también le manda las fotos para que describa solo lo que se ve.
+- Sin Claude, usa la plantilla.
+
+**Recorte de Instagram**
+
+- Si la primera foto está fuera de 4:5 a 1.91:1, o las demás tienen otra proporción, aparece un aviso.
+- La vista previa muestra el recorte, y con «Ver fotos completas» se ve el archivo entero.
+- Para poder aprobar tienes que **aceptar el recorte** (`cropAck`).
+- Cambiar las fotos o su orden anula esa decisión.
+
+**Aprobación**
+
+- Usa el sistema oficial.
+- La huella incluye fotos, orden, derechos, descripción de cada red, redes, fecha y la decisión sobre el recorte.
+- Aprobar no crea pedidos de publicación.
+- Metricool sigue **desactivado** (sección 5).
+
+**Pruebas:** `tests/test_nueva.py`, en escritorio, iPhone 13 e iPhone SE de 320 px.

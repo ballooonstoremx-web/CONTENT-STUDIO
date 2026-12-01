@@ -53,7 +53,7 @@ rep('''        <a href="#calendario" data-r="calendario">Calendario</a></span>''
 rep('''        <a href="#reel" data-r="reel">Reel</a>''', '''        <a href="#reel" data-r="reel">Reel</a>
         <a href="#video" data-r="video" title="Vista previa, recortes, subtítulos, portada, versiones y exportación">Editor de Reel</a>''')
 rep('`<button id="newR">Nuevo Reel</button>`', '`<a class="btn primary" href="#video">Vista previa y video</a><button id="newR">Nuevo Reel</button>`')
-code = "\n".join(open(D + f'intel{i}.js', encoding='utf-8').read() for i in [*range(1, 11), 12])
+code = "\n".join(open(D + f'intel{i}.js', encoding='utf-8').read() for i in [*range(1, 11), 12, 13])
 rep('/* ================= Boot ================= */', code + '\n/* ================= Boot ================= */')
 rep('  route();\n})();\n</script>', '  route();$("#qsave").onclick=()=>quickSaveDlg();\n})();\n</script>')
 
@@ -67,5 +67,10 @@ rep('  const ty=S.catType||"";const list=S.catalog.filter(p=>!ty||p.type===ty).s
 rep('      catch(err){out.innerHTML=`<p class="err">${esc(MCP_ERR[err&&err.code]||"No se pudo consultar Shopify ("+((err&&err.code)||"error")+").")}</p>`}}});\n', '      catch(err){out.innerHTML=`<p class="err">${esc(MCP_ERR[err&&err.code]||"No se pudo consultar Shopify ("+((err&&err.code)||"error")+").")}</p>`}}});\n' + open(D + 'intel11.js', encoding='utf-8').read())
 # Aprobación oficial: toda pieza que cambie después de aprobarla vuelve a revisión (intel12.js)
 rep('function touch(it,immediate){it.updatedAt=', 'function touch(it,immediate){approvalGuard(it);it.updatedAt=')
+# --- Content HQ en el teléfono (intel13.js + movil.css): barra inferior, Inicio, Reels, agenda y comparar una por una.
+rep('</style>', open(D + 'movil.css', encoding='utf-8').read() + '</style>')
+rep('function route(){let r=(location.hash||"#hoy").slice(1);', 'function route(){let r=(location.hash||(isMobile()?"#inicio":"#hoy")).slice(1);')
+rep('VIEWS[v](main);main.focus?.()}', 'VIEWS[v](main);main.focus?.();mTabsSync(v)}')
+rep('  route();$("#qsave").onclick=()=>quickSaveDlg();', '  mInit();route();$("#qsave").onclick=()=>quickSaveDlg();')
 open(p, 'w', encoding='utf-8').write(s)
 print('ok', len(s))

@@ -195,6 +195,9 @@ const ph = await b.newContext({ ...devices["iPhone 13"] }); const pp = await ph.
 await pp.goto(BASE + "#respaldo"); await pp.waitForSelector("#bk_in", { state: "attached" }); await pp.setInputFiles("#bk_in", path.join(FIX, "seed.json")); await pp.waitForTimeout(800);
 await pp.evaluate(async () => { const d = new Date(); const it = newItem({ type: "carrusel", title: "Prueba iPhone", status: "borrador", date: isoD(new Date(d.getFullYear(), d.getMonth(), 15)) }); await addItem(it) });
 await pp.goto(BASE + "#calendario"); await pp.waitForTimeout(1000);
+ok(await pp.locator(".m-dayblk").count() >= 1, "iPhone: el calendario abre como agenda vertical (capa móvil)");
+// La agenda por mes con cambio de fecha sigue a un toque: «Ver por mes»
+await pp.click("#ag_mes"); await pp.waitForTimeout(800);
 ok(await pp.locator(".agenda-day").count() === 1, "iPhone: calendario como agenda");
 const d16 = await pp.evaluate(() => { const d = new Date(); return isoD(new Date(d.getFullYear(), d.getMonth(), 16)) });
 await pp.locator("[data-date]").first().fill(d16); await pp.locator("[data-date]").first().dispatchEvent("change"); await pp.waitForTimeout(800);

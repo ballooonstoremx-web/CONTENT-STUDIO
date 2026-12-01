@@ -3669,7 +3669,8 @@ approvalIssues=function(it,opts={}){const out=approvalIssuesBase(it,opts);if(!is
     if(!t)out.push(`Falta la descripción de ${l}.`);
     else{const r=capRisks(t);if(r.length)out.push(`La descripción de ${l} ${r.join(" y ")}: quítalo antes de aprobar.`);
       if(it.credit&&(it.rights||{}).basis!=="propio"&&!t.toLowerCase().includes(String(it.credit).toLowerCase()))out.push(`La descripción de ${l} debe mencionar a ${it.credit} como creador original.`)}}
-  if(nets.includes("instagram")&&igWarnings(it).length&&it.cropAck!==finalMediaOf(it))out.push("Instagram recortará alguna foto: revisa la vista previa y decide si aceptas el recorte o cambias las fotos.");
+  if(nets.includes("instagram"))igBlockers(it).forEach(x=>out.push(x.replace(/&amp;/g,"&")));
+  if(nets.includes("instagram")&&!igBlockers(it).length&&igWarnings(it).length&&it.cropAck!==finalMediaOf(it))out.push("Instagram recortará alguna foto: revisa la vista previa y decide si aceptas el recorte o cambias las fotos.");
   if(!it.pubAt)out.push("Elige la fecha y la hora.");else if(new Date(it.pubAt)<new Date())out.push("La fecha y hora elegidas ya pasaron.");
   return out};
 /* Mover la fecha en el Calendario mueve también la fecha aprobada: la aprobación deja de valer y vuelve a revisión. */
@@ -3718,7 +3719,7 @@ function bindPhotoImgs(root){$$("[data-repimg]",root).forEach(img=>{const m=medi
 function bindReorder(root,arr,after){const mv=(i,j)=>{if(j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]];after()};
   $$("[data-up]",root).forEach(b=>b.onclick=()=>mv(+b.dataset.up,+b.dataset.up-1));$$("[data-down]",root).forEach(b=>b.onclick=()=>mv(+b.dataset.down,+b.dataset.down+1));
   $$("[data-rm]",root).forEach(b=>b.onclick=()=>{arr.splice(+b.dataset.rm,1);after()})}
-const REP_PHONE_TIP="En el iPhone, «Elegir archivo» › Archivos conserva el archivo exacto. Desde Fotos, el iPhone puede convertir HEIC a JPG.";
+const REP_PHONE_TIP="Para Instagram las fotos deben ser JPG. En el iPhone, «Elegir archivo» › Archivos conserva el archivo exacto; si tus fotos son HEIC, elígelas desde Fotos (el iPhone entrega JPG) o cambia Ajustes › Cámara › Formatos › «Más compatible».";
 
 function repCan(r){const x=r.inspoId?S.inspo.find(i=>i.id===r.inspoId):null;const own=r.mode==="propias";
   const can={link:own||!!x,photos:r.files.length>0&&r.files.length<=REP_MAX,
@@ -3798,8 +3799,14 @@ if(typeof M_TABS!=="undefined")M_TABS[0][3].push("nueva");
 const igR=m=>{const r=m&&m.w&&m.h?m.w/m.h:0.8;return Math.min(1.91,Math.max(0.8,r))};
 const IGI={heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',com:'<path d="M20 12a8 8 0 1 1-3.2-6.4L20 4l-.8 4A8 8 0 0 1 20 12z"/>',send:'<path d="M21 4 3 11l7 3 3 7z"/><path d="M10 14 21 4"/>',save:'<path d="M6 3h12v18l-6-5-6 5z"/>'};
 const igi=k=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">${IGI[k]}</svg>`;
+/* Lo que Instagram RECHAZA (no se puede aceptar, hay que corregirlo): formato distinto de JPG y primera foto fuera de 4:5 a 1.91:1 (API de Instagram). */
+const isJpeg=m=>/^image\/jpe?g$/i.test((m&&m.mime)||"")||/\.jpe?g$/i.test((m&&m.name)||"");
+function igBlockers(it){const ms=(it.originalMedia||[]).map(mediaById).filter(Boolean);const out=[];if(!ms.length)return out;
+  ms.forEach((m,i)=>{if(!isJpeg(m))out.push(`La foto ${i+1} (${esc(String(m.mime||m.name||"").replace(/^image\//,"").toUpperCase())}) no es JPG: Instagram solo acepta JPG. Usa el original en JPG o publica solo en Facebook.`)});
+  const r0=ms[0].w&&ms[0].h?ms[0].w/ms[0].h:0;if(r0&&(r0<0.8-0.005||r0>1.91+0.005))out.push(`La primera foto (${ms[0].w}×${ms[0].h}) está fuera de la proporción que acepta Instagram (de 4:5 vertical a 1.91:1 horizontal): Instagram la rechazaría. Pon primero otra foto o publica solo en Facebook.`);
+  return out}
 function igWarnings(it){const ms=(it.originalMedia||[]).map(mediaById).filter(Boolean);const out=[];if(!ms.length)return out;
-  const r0=ms[0].w&&ms[0].h?ms[0].w/ms[0].h:0;if(r0&&(r0<0.8-0.005||r0>1.91+0.005))out.push("La primera foto es más alta o más ancha de lo que Instagram permite: Instagram la recortará.");
+  const r0=ms[0].w&&ms[0].h?ms[0].w/ms[0].h:0;
   ms.slice(1).forEach((m,i)=>{const r=m.w&&m.h?m.w/m.h:0;if(r&&r0&&Math.abs(r-igR(ms[0]))>0.02)out.push(`La foto ${i+2} tiene otra proporción: Instagram la recortará a la de la primera.`)});return out}
 function igPreviewHTML(it,net="instagram"){const ms=(it.originalMedia||[]).map(mediaById).filter(Boolean);const cap=String(it[net==="facebook"?"captionFb":"caption"]||"");const long=cap.length>125||cap.split("\n").length>2;
   const short=cap.split("\n").slice(0,2).join("\n").slice(0,125);
@@ -3864,7 +3871,9 @@ async function metricoolPreflight(it){const checks=[];const add=(ok,t)=>checks.p
   return checks}
 
 /* --- Recorte de Instagram: se muestra y la dueña decide; los archivos nunca se recortan en Content HQ --- */
-function repCropHTML(it){const w=igWarnings(it);if(!w.length||!(it.pubNetworks||[]).includes("instagram"))return"";const ok=it.cropAck===finalMediaOf(it);
+function repCropHTML(it){const bl=igBlockers(it),w=igWarnings(it);if((!w.length&&!bl.length)||!(it.pubNetworks||[]).includes("instagram"))return"";const ok=it.cropAck===finalMediaOf(it);
+  if(bl.length)return`<div class="panel rep-crop"><h2>Instagram no aceptaría estas fotos</h2>${bl.map(x=>`<p class="err" style="margin:0">${x}</p>`).join("")}
+   <p class="src">Content HQ no convierte ni recorta tus archivos. Corrige las fotos o quita Instagram en «Redes y fecha».</p><div class="row"><button type="button" id="re_full">${S.repFull?"Ver como recorta Instagram":"Ver fotos completas"}</button></div></div>`;
   return`<div class="panel rep-crop"><h2>Recorte en Instagram</h2>${w.map(x=>`<p class="warn" style="margin:0">${esc(x)}</p>`).join("")}
    <p class="src">Content HQ no recorta tus archivos. La vista previa muestra cómo los recortaría Instagram al publicarlos.</p>
    <div class="row"><button type="button" id="re_full">${S.repFull?"Ver como recorta Instagram":"Ver fotos completas"}</button>

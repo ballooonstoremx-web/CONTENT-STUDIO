@@ -123,6 +123,14 @@ async function run(name, ctxOpts, phone) {
   const fin = await page.evaluate(async id => { const o = []; for (const m of item(id).originalMedia) o.push(await sha256Hex(await Store.getBlob(mediaById(m).ref))); return o; }, id);
   ok(fin.includes(sha("vertical.jpg")) && fin.includes(sha("cuadrada.jpg")), "Al final, los archivos siguen sin modificar");
   ok(await page.evaluate(() => METRICOOL_SEND_ENABLED === false), "El envío a Metricool sigue desactivado");
+  // Reglas de la API de Instagram: solo JPG y primera foto entre 4:5 y 1.91:1 (se corrigen, no se «aceptan»)
+  const rules = await page.evaluate(() => { const mk = (id, mime, w, h) => { const m = { id, name: id, mime, w, h, ref: null }; S.media.push(m); return id; };
+    const png = newItem({ type: "carrusel", originalMedia: [mk("t-png", "image/png", 1080, 1350)], useOriginals: true, rights: { holder: "x", basis: "propio", confirmed: true }, pubNetworks: ["instagram"], caption: "Hola", pubAt: "2031-01-01T10:00" });
+    const pano = newItem({ type: "carrusel", originalMedia: [mk("t-pano", "image/jpeg", 2400, 800)], useOriginals: true, rights: { holder: "x", basis: "propio", confirmed: true }, pubNetworks: ["instagram"], caption: "Hola", pubAt: "2031-01-01T10:00" });
+    const r = { png: approvalIssues(png), pano: approvalIssues(pano) }; png.pubNetworks = ["facebook"]; png.captionFb = "Hola"; r.pngFb = approvalIssues(png);
+    pano.cropAck = finalMediaOf(pano); r.panoAck = approvalIssues(pano); S.media = S.media.filter(m => !m.id.startsWith("t-")); return r; });
+  ok(rules.png.some(x => /solo acepta JPG/.test(x)) && !rules.pngFb.some(x => /JPG/.test(x)), "Una foto PNG bloquea Instagram, pero no Facebook");
+  ok(rules.pano.some(x => /fuera de la proporción/.test(x)) && rules.panoAck.some(x => /fuera de la proporción/.test(x)), "Una primera foto panorámica bloquea Instagram aunque se «acepte» el recorte");
   ok(errs.length === 0 && dl.length === 0, `${name} sin errores ni diálogos nativos ` + errs.join(" | "));
   await ctx.close();
 }

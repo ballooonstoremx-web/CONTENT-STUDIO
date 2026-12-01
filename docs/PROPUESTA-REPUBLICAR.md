@@ -96,3 +96,68 @@ Todo en la rama `claude/content-hq-republicar`, sin datos reales:
 4. F, solo tras resolver los puntos 1 y 2.
 
 Cada fase lleva pruebas de escritorio y de iPhone, y la página se arma con `web/src/build.py`.
+
+## 4. Fase 1: implementada en la rama (sin Metricool)
+
+- **Código:** `web/src/intel14.js` y `web/src/republicar.css`.
+- **Pruebas:** `tests/test_republicar.py`.
+- **Dónde está en el menú:** Crear › **Republicar**. En el iPhone: Más › Republicar, o desde la ficha de cualquier inspiración.
+
+| Paso | Dónde | Qué hace |
+|---|---|---|
+| 1. Pegar el enlace | Asistente, paso 1, o «+ Guardar inspiración» › ficha › «Republicar con permiso» | Guarda el enlace en Inspiración, sin duplicados, y lo liga a la publicación. |
+| 2. Fotos originales | Paso 2 | Guarda los archivos tal cual, con su huella SHA-256, en el orden elegido. Se pueden ordenar con ↑ y ↓. Máximo 10 fotos. |
+| 3. Permiso | Paso 3 | Titular, en qué se basa el permiso, evidencia, comprobante opcional y confirmación de la dueña. Sin esto no se puede crear la publicación. |
+| 4. Originales sin modificar | Paso 4 | Casilla obligatoria. Estas piezas nunca pasan por el editor de diseño. |
+| 5. Crear carrusel | «Crear publicación para Balloon Store» | Tarjeta `carrusel` en estado «Por aprobar», con `originalMedia`, `rights` y `credit`. |
+| 6. Descripción | «Generar descripción con Claude» | Usa `sample` con las reglas de marca. Sin Claude, usa la plantilla. Siempre exige el crédito y bloquea precios, existencias y promociones (`AI_RISK`). |
+| 7. Vista previa | Pantalla de la publicación | Carrusel deslizable como en Instagram, con vista de Instagram y de Facebook. Avisa si Instagram fuera a recortar alguna foto. |
+| 8. Redes y fecha | Pantalla de la publicación | Instagram y Facebook, con fecha y hora de la Ciudad de México. |
+| 9. Aprobar | Pantalla de la publicación | `approveContent` oficial. La huella incluye fotos, orden, permiso, descripción de cada red, redes y fecha. Cualquier cambio anula la aprobación. **No crea ningún pedido de publicación.** |
+
+## 5. Metricool: cómo se protegerá (para revisión de la dueña; no está activado)
+
+**Credenciales**
+
+- La página nunca tendrá claves. Usaría el conector de Metricool de tu cuenta de claude.ai (capacidad `mcp` del Artifact): claude.ai hace la llamada con tu sesión, y la página no ve ningún token.
+- Solo se declararían tres herramientas:
+  - `getBestTimeToPostByNetwork`, de lectura;
+  - `createScheduledPost`;
+  - `getScheduledPosts`, de lectura.
+- Ninguna otra herramienta de Metricool estaría disponible para la página.
+- El permiso del conector lo concedes tú la primera vez, y se puede retirar desde el menú de permisos del Artifact.
+- La clave dedicada de Supabase (`x-content-hq-key`) no se mueve ni se copia a la página.
+
+**Subida de las fotos**
+
+- Metricool exige una URL pública o un archivo de Google Drive o Dropbox.
+- **Propuesta:** carpeta propia en tu Google Drive, subida con tu conector de Drive.
+  - Se sube cada archivo original sin cambios.
+  - Antes de enviar se comprueba que su huella SHA-256 sea la misma.
+- Hay que probar primero que Metricool importe el archivo desde Drive, lo que requiere tener Drive vinculado en Metricool.
+- **Alternativa:** la función de Supabase existente, con una clave que solo sirva para subir, distinta de la de publicar (ver `docs/PUBLICACION-SEGURA.md`).
+
+**Verificación de la aprobación (`metricoolPreflight`, ya escrita y probada)**
+
+Antes de enviar, cada vez:
+
+1. Aprobación de la dueña (`approval.by == "owner"`).
+2. La huella actual es igual a la aprobada.
+3. Sin pendientes: fotos, permiso, descripciones sin precios y con crédito, redes y fecha futura.
+4. Cada foto conserva su huella SHA-256 original.
+5. No es modo de prueba.
+6. Envío activado por la dueña.
+
+Si algo falla, no se envía nada.
+
+**Después de enviar**
+
+- `getScheduledPosts` busca la publicación por fecha, texto y redes.
+- Se guardan `metricoolId` y `plannerUrl`.
+- La pieza se marca como «Programado (verificado en Metricool)».
+- Si no se encuentra, queda como «No confirmado». Nunca se reintenta sola.
+
+**Qué se enviaría**
+
+- `metricoolPayloads(it)` muestra exactamente qué se enviaría, sin enviarlo.
+- Si los textos de Instagram y Facebook son distintos, se mandan dos publicaciones, una por cada texto.

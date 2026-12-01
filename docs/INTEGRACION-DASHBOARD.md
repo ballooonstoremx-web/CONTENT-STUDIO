@@ -39,3 +39,32 @@ Las pruebas comprueban que siguen las 37 pantallas publicadas, los Reels (Public
 
 - Todo cambio nuevo sale de `claude/content-hq-mvp`, pasa pruebas y vista previa, y se publica en el mismo enlace. **No más versiones paralelas.**
 - **En el iPhone:** Safari › el enlace del Artifact › Compartir › «Agregar a pantalla de inicio».
+
+## Estado al 1 dic 2026 (preparado, sin publicar)
+
+- **Versión publicada:** sigue siendo `1796083204-eb2a`. Su código es idéntico, byte por byte, al respaldo `3eb0d3d` (`claude/recovery-content-hq-1dic`).
+- **Respaldo de datos:** se leyeron, sin modificar nada, las 15 colecciones del Artifact. Las que tienen datos son:
+
+  | Colección | Registros |
+  |---|---|
+  | `items` | 21 |
+  | `media` | 26 |
+  | `catalog` | 33 |
+  | `inspo` | 2 |
+  | `reports` | 4 |
+  | `settings` | 6 |
+  | `series` | 5 |
+  | `competitors` | 5 |
+  | `metrics` | 2 |
+  | `learnings` | 3 |
+  | `ideabank` | 1 |
+  | `weeks` | 1 |
+
+  `campaigns`, `plans` y `requests` están vacías. El respaldo está fuera de Git y se le entrega a la dueña.
+- **Archivos del Artifact:** hay 60 (173 MB), con su SHA-256 en el inventario del Artifact. Se descargarán uno por uno justo antes de publicar. Publicar en el mismo enlace no los borra.
+- **Compatibilidad:** la versión nueva, cargada con una copia de esos datos (sin imágenes) en un navegador local de escritorio e iPhone:
+  - carga todos los registros;
+  - abre las 39 pantallas sin errores;
+  - no invalida ninguna aprobación existente;
+  - conserva el Reel A2 como «Publicado»;
+  - muestra Inspiración, Catálogo, Investigador semanal, Comparar, Aprendizaje, Calendario y Biblioteca.

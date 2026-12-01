@@ -79,7 +79,7 @@ async function editorFlow(page, id, label) {
   it = await get();
   ok(it.approval && it.approval.by === "owner" && it.approval.source === "republicar" && it.status === "terminado" && !it.publishRequest && await page.evaluate(id => contentRev(item(id)) === item(id).approval.rev, id), "Aprobada por la dueña con huella de la versión; no se crea ningún pedido de publicación");
   await shot(page, "2-aprobada", true);
-  ok(/Todavía no se programa/.test(await page.locator("#re_ap").innerText()), "Indica que no se programó nada");
+  ok(/autoriza exactamente esta versión/.test(await page.locator("#re_ap").innerText()) && await page.locator("#re_auth").count() === 1 && !(await get(id)).publishRequest, "Aprobar no programa nada: falta «Autorizar programación»");
   await page.fill("#re_cap", it.caption + " ✨"); await page.waitForTimeout(500);
   it = await get();
   ok(!it.approval && it.status === "revision" && (it.approvalHistory || []).length === 1, "Editar la descripción anula la aprobación y vuelve a revisión");

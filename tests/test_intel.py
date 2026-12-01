@@ -58,8 +58,15 @@ class IntelStructureTests(unittest.TestCase):
     def test_metricool_is_read_only(self):
         tools = set(__import__("re").findall(r'mcCall\("([A-Za-z]+)"', APP))
         self.assertEqual(tools, {"getBrandSettings", "getAnalyticsDataByMetrics"})
-        for forbidden in ["createScheduledPost", "updateScheduledPost", "sendScheduledPostForReview"]:
+        for forbidden in ["updateScheduledPost", "sendScheduledPostForReview"]:
             self.assertNotIn(forbidden, APP)
+        # Programar solo existe dentro de metricoolSchedule, a través de un conector inyectado (en la página real no hay ninguno)
+        import re as _re
+        start = APP.index("async function metricoolSchedule(")
+        end = APP.index("\n", APP.index('deps.call("createScheduledPost"', start))
+        self.assertEqual([m.start() for m in _re.finditer("createScheduledPost", APP)], [APP.index('deps.call("createScheduledPost"', start) + len('deps.call("')])
+        self.assertLess(start, end)
+        self.assertNotIn("__chqMetricoolDemo={", APP)
 
     def test_no_automatic_bulk_generation(self):
         self.assertIn("Claude solo usa las fuentes que marques", APP)

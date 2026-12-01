@@ -1,4 +1,14 @@
 /* Datos de EJEMPLO para la vista previa (solo en este navegador). No son datos reales ni se publican. */
+/* Metricool SIMULADO: solo existe en esta vista previa. No llama a Metricool ni a Supabase; imita sus respuestas para probar el recorrido. */
+window.__chqMetricoolDemo={simulado:true,posts:[],uploads:[],
+  async brand(){return{id:"DEMO",tz:"America/Mexico_City"}},
+  async upload(blob,{path,sha256}){this.uploads.push({path,sha256,size:blob.size});await new Promise(r=>setTimeout(r,150));return"https://supabase.invalid/storage/v1/object/sign/demo/"+path+"?token=temporal"},
+  async call(tool,input){await new Promise(r=>setTimeout(r,200));
+    if(tool==="createScheduledPost"){const info=JSON.parse(input.info);const id=100000+this.posts.length;
+      const post={id,uuid:"demo-"+id,publicationDate:info.publicationDate,text:info.text,providers:info.providers.map(x=>({network:x.network,status:"PENDING"})),
+        media:info.media.map((u,i)=>"https://static.metricool.invalid/demo/"+id+"-"+i+".jpeg"),draft:!!info.draft,autoPublish:info.autoPublish,plannerUrl:"#simulacion",received:info};
+      this.posts.push(post);return{data:post}}
+    if(tool==="getScheduledPosts")return{data:this.posts};throw new Error("Herramienta no simulada: "+tool)}};
 (function(){
   const once=k=>{try{if(localStorage.getItem(k))return false;localStorage.setItem(k,"1");return true}catch(e){return true}};
   const banner=()=>{const b=document.createElement("div");b.textContent="Vista previa con datos de ejemplo · no es tu Content HQ real · nada se publica";

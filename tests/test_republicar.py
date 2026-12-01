@@ -21,8 +21,15 @@ SRC = (ROOT / "web" / "src" / "intel14.js").read_text(encoding="utf-8")
 class RepublicarStructureTests(unittest.TestCase):
     def test_metricool_disabled_and_no_calls(self):
         self.assertIn("const METRICOOL_SEND_ENABLED=false;", SRC)
-        for forbidden in ["callTool(", "mcCall(", "createScheduledPost", "claude.use(\"mcp\")", "publishRequest={", "confirm("]:
+        for forbidden in ["callTool(", "mcCall(", "claude.use(\"mcp\")", "confirm(", "autoPublish:true"]:
             self.assertNotIn(forbidden, SRC, forbidden)
+        # El envío solo existe a través de un conector inyectado; en la página real no hay ninguno (solo el simulado de la vista previa)
+        self.assertIn("function metricoolDeps(){const d=window.__chqMetricoolDemo;return d&&d.simulado===true?d:null}", SRC)
+        self.assertIn('if(!publishRequestValid(it))throw new Error("No hay una autorización válida para esta versión.");', SRC)
+        self.assertIn('if(p.info.draft||!p.info.autoPublish)throw new Error(', SRC)
+        app = (ROOT / "web" / "content-hq.html").read_text(encoding="utf-8")
+        self.assertNotIn("__chqMetricoolDemo={", app)
+        self.assertNotIn("__chqMetricoolDemo =", app)
 
     def test_reuses_official_approval(self):
         for k in ["approveContent(it,{source:\"republicar\"})", "APPROVAL_FIELDS.push(", "approvalIssues=function", "finalMediaOf=function"]:

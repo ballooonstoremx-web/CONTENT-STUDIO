@@ -282,6 +282,45 @@ async function metricoolPreflight(it){const checks=[];const add=(ok,t)=>checks.p
   add(METRICOOL_SEND_ENABLED,"Envío a Metricool activado por la dueña (hoy: desactivado)");
   return checks}
 
+/* --- Programar en Metricool ---
+   1) «Autorizar programación»: la dueña autoriza ESTA versión aprobada (publishRequest con la huella, redes, fecha y archivos por red).
+   2) «Enviar a Metricool»: solo si publishRequestValid(item); vuelve a comprobar huellas SHA-256, sube cada archivo con un enlace temporal,
+      crea UNA publicación por grupo de redes con texto idéntico y verifica con getScheduledPosts que quedó programada CON las fotos
+      ya copiadas a Metricool (no en el enlace temporal). Si algo no cuadra, queda «No confirmado» y no se reintenta solo.
+   En producción no hay conector de envío (metricoolDeps() devuelve null): el botón queda desactivado hasta que la dueña lo active.
+   La vista previa con datos de ejemplo inyecta un conector SIMULADO (window.__chqMetricoolDemo) para probar el recorrido completo. */
+function metricoolDeps(){const d=window.__chqMetricoolDemo;return d&&d.simulado===true?d:null}
+function repAuthorize(it){if(!it.approval||contentRev(it)!==it.approval.rev){toast("Primero aprueba esta versión");return false}
+  if(!it.pubAt||new Date(it.pubAt)<new Date()){toast("Elige una fecha y hora futura");return false}
+  const nets=(it.pubNetworks||[]).filter(n=>NET_L[n]);const captions={},files={};
+  for(const n of nets){captions[n]=String(it[(REP_NETS.find(x=>x[0]===n)||[])[2]]||"");files[n]=effMediaFor(it,n).map(m=>({id:m.id,sha256:m.sha256}))}
+  it.publishRequest={mode:"schedule",at:it.pubAt,networks:nets,captions,files,coverId:it.coverMediaId,mediaId:it.finalMediaId||"",rev:it.approval.rev,approvedBy:"owner",status:"pendiente",requestedAt:nowISO(),tz:"America/Mexico_City"};
+  logIt(it,`Programación autorizada por la dueña: ${nets.map(n=>NET_L[n]).join(" y ")} · ${String(it.pubAt).replace("T"," ")} · versión ${it.approval.rev}`);return true}
+const dayISO=(s,d)=>{const x=new Date(String(s).slice(0,10)+"T12:00:00");x.setDate(x.getDate()+d);return x.toISOString().slice(0,10)};
+async function metricoolSchedule(it,deps){
+  if(!deps)throw new Error("El envío a Metricool no está activado.");
+  if(!publishRequestValid(it))throw new Error("No hay una autorización válida para esta versión.");
+  const pr=it.publishRequest;const pre=(await metricoolPreflight(it)).filter(c=>!/Envío a Metricool activado/.test(c.t));const bad=pre.filter(c=>!c.ok);if(bad.length)throw new Error(bad.map(c=>c.t).join(" · "));
+  for(const n of pr.networks){const now=effMediaFor(it,n).map(m=>m.id).join(",");if(now!==(pr.files[n]||[]).map(f=>f.id).join(","))throw new Error(`Los archivos de ${NET_L[n]} no coinciden con lo autorizado.`)}
+  const files=[...new Map(pr.networks.flatMap(n=>effMediaFor(it,n)).map(m=>[m.id,m])).values()];const urls={};
+  for(const m of files){const blob=await Store.getBlob(m.ref);const sha=await sha256Hex(blob);if(sha!==m.sha256)throw new Error(`La foto ${m.name} cambió: no se envía.`);
+    urls[m.id]=await deps.upload(blob,{path:`programar/${String(it.pubAt).slice(0,10)}/${it.id}/${m.id}.jpg`,sha256:sha,mime:m.mime})}
+  const brand=await deps.brand();const payloads=metricoolPayloads(it,{brandId:brand.id,mediaUrls:urls});const created=[];
+  for(const p of payloads){if(p.info.draft||!p.info.autoPublish)throw new Error("Error interno: el envío real no puede ser borrador.");
+    const r=await deps.call("createScheduledPost",{blogId:p.blogId,date:p.date,info:JSON.stringify(p.info)});const d=(r&&r.data)||r||{};
+    created.push({id:d.id,uuid:d.uuid||"",plannerUrl:d.plannerUrl||"",networks:p.info.providers.map(x=>x.network),text:p.info.text,n:p.info.media.length,temp:p.info.media})}
+  const res=await deps.call("getScheduledPosts",{brandId:String(brand.id),fromDate:dayISO(it.pubAt,-1)+"T00:00:00",toDate:dayISO(it.pubAt,1)+"T23:59:59",timezone:brand.tz||"America/Mexico_City"});
+  const list=(res&&res.data)||res||[];const when=String(it.pubAt).slice(0,16);
+  for(const c of created){const f=list.find(x=>String(x.id)===String(c.id));const media=(f&&f.media)||[];
+    c.checks={encontrada:!!f,fecha:!!f&&String((f.publicationDate||{}).dateTime||"").slice(0,16)===when,redes:!!f&&c.networks.every(n=>(f.providers||[]).some(x=>x.network===n)),
+      texto:!!f&&f.text===c.text,fotos:media.length===c.n&&media.every(u=>u&&!c.temp.includes(u)),noBorrador:!!f&&!f.draft};
+    c.verified=Object.values(c.checks).every(Boolean);delete c.temp}
+  const okAll=created.length>0&&created.every(c=>c.verified);const pub={...(it.publicacion||{})};
+  for(const c of created)for(const n of c.networks)pub[n]={estado:okAll?"programado":"no confirmado",metricoolId:c.id,plannerUrl:c.plannerUrl,verificado:c.verified};
+  pub.programadoEn=nowISO();if(deps.simulado)pub.simulado=true;it.publicacion=pub;
+  it.publishRequest={...pr,status:okAll?"hecho":"error",metricool:created,doneAt:nowISO()};
+  logIt(it,okAll?`${deps.simulado?"[SIMULACIÓN] ":""}Programado en Metricool y verificado (${created.map(c=>c.id).join(", ")})`:`${deps.simulado?"[SIMULACIÓN] ":""}Enviado a Metricool pero NO confirmado: revisa en Metricool`);
+  await touch(it,true);return{ok:okAll,created}}
 /* --- Recorte de Instagram: se muestra y la dueña decide; los archivos nunca se recortan en Content HQ --- */
 function repCropHTML(it){const nets=(it.pubNetworks||[]).filter(n=>NET_L[n]);const rows=[];
   (it.originalMedia||[]).forEach((id,i)=>{const m=mediaById(id);if(!m)return;const fmtNets=nets.filter(n=>!fmtOkFor(n,m));const ratio=nets.includes("instagram")&&i===0&&igRatioBad(m);if(!fmtNets.length&&!ratio)return;
@@ -298,14 +337,24 @@ function repCropHTML(it){const nets=(it.pubNetworks||[]).filter(n=>NET_L[n]);con
     <div class="row">${ok?`<span class="chip s-terminado">Aceptaste el recorte de Instagram</span><button type="button" id="re_crop_no">Cambiar decisión</button>`:`<button type="button" class="primary" id="re_crop">Acepto el recorte de Instagram</button>`}</div>`:""}
    <div class="row"><button type="button" id="re_full">${S.repFull?"Ver como recorta Instagram":"Ver fotos completas"}</button></div></div>`}
 /* --- Pantalla de la publicación: vista previa, descripción, redes, fecha y aprobación --- */
+function repMcHTML(it){const deps=metricoolDeps();const pr=it.publishRequest;const pub=it.publicacion||{};
+  const sim=deps?`<span class="chip m-prog">SIMULACIÓN · no es Metricool real</span> `:"";
+  if(pr&&pr.status==="hecho"){const posts=pr.metricool||[];return`<div class="m-ok"><b>${pub.simulado?"[Simulación] ":""}Programado en Metricool y verificado</b>: ${esc(posts.map(c=>c.networks.map(n=>NET_L[n]).join(" y ")+" · id "+c.id).join(" — "))}. Las fotos ya están en Metricool.</div>`}
+  if(pr&&pr.status==="error")return`<p class="err">Se envió a Metricool pero no se pudo confirmar. Revisa el calendario de Metricool antes de reintentar.</p>`;
+  if(pr&&pr.status==="pendiente"&&publishRequestValid(it))return`<div class="m-ok"><b>Programación autorizada</b>: ${esc((pr.networks||[]).map(n=>NET_L[n]).join(" y "))} · ${esc(String(pr.at).replace("T"," "))}.</div>
+    ${sim}<button type="button" class="primary m-big" id="re_send" ${deps?"":"disabled"}>Enviar a Metricool</button>
+    ${deps?"":`<p class="src">El envío a Metricool todavía no está activado: falta tu autorización para conectarlo y la función segura de Supabase. Nada se envía.</p>`}<button type="button" id="re_unauth">Cancelar autorización</button>`;
+  return`<p class="src">Para programarla, autoriza exactamente esta versión: fotos y su orden en cada red, descripción de cada red, redes y fecha y hora. Si cambias algo después, la autorización deja de valer.</p>
+    <button type="button" class="primary m-big" id="re_auth">Autorizar programación</button>`}
 function repApHTML(it){const iss=approvalIssues(it,{source:"republicar"});return`<h2>Aprobación</h2>${it.approval?`<div class="m-ok"><b>Aprobaste esta versión</b> el ${esc(fmtDT(it.approval.at))}: ${esc((it.pubNetworks||[]).map(n=>(REP_NETS.find(x=>x[0]===n)||[,n])[1]).join(" y "))} · ${esc(String(it.pubAt||"").replace("T"," "))} · huella ${esc(it.approval.rev)}.</div>
-      <p class="src">Todavía no se programa: el envío a Metricool está desactivado. Si cambias algo, vuelve a revisión.</p><button type="button" id="re_unap">Quitar aprobación</button>`
+      ${repMcHTML(it)}<button type="button" id="re_unap">Quitar aprobación</button>`
      :`${iss.length?`<ul class="m-issues">${iss.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}<button type="button" class="primary m-big" id="re_ok" ${iss.length?"disabled":""}>Aprobar esta publicación</button>
       <p class="src">Apruebas exactamente: las ${it.originalMedia.length} fotos en este orden, la descripción de cada red, las redes y la fecha y hora.</p>`}`}
 function repEditor(main,it){const st=typeof mState==="function"?mState(it):"";const warn=igWarnings(it);const net=S.repNet==="facebook"&&(it.pubNetworks||[]).includes("facebook")?"facebook":"instagram";
   const r=it.rights||{};
   const ownP=r.basis==="propio";
   main.innerHTML=head(esc(it.title),`${ownP?"Publicación con tus fotografías originales":"Republicación con permiso"}${it.credit?" · fotos de "+esc(it.credit):""}. Borrador hasta que lo apruebes. Nada se programa desde aquí.`,`<span id="re_st">${st?stChip(st):""}</span><a class="btn" href="#nueva" id="re_new">+ Nueva publicación</a><a class="btn" href="#calendario">Calendario</a>`)+
+  (it.publishRequest&&it.publishRequest.status==="hecho"&&contentRev(it)!==it.publishRequest.rev?`<p class="err" id="re_stale" style="margin-bottom:14px"><b>Ojo: ya está programada en Metricool con la versión anterior</b> (${esc((it.publishRequest.metricool||[]).map(c=>"id "+c.id).join(", "))}). Los cambios que hagas aquí <b>no</b> se envían solos: cambia o borra esa programación en Metricool antes de la fecha, o vuelve a aprobar y programar esta versión.</p>`:"")+
   `<div class="rep-grid"><section><div class="row rep-pvtabs">${(it.pubNetworks||[]).length>1?REP_NETS.filter(([k])=>(it.pubNetworks||[]).includes(k)).map(([k,l])=>`<button type="button" data-pvnet="${k}" class="${k===net?"on":""}">Vista ${l}</button>`).join(""):""}</div>
     <div id="re_pv" class="${S.repFull?"igp-full":""}">${igPreviewHTML(it,net)}</div>
     <div id="re_crop_box">${repCropHTML(it)}</div>
@@ -349,7 +398,11 @@ function repEditor(main,it){const st=typeof mState==="function"?mState(it):"";co
     async g=>{it.rights={...r,holder:fv(g,"holder"),basis:fv(g,"basis"),evidence:fv(g,"evidence"),confirmed:g.elements.confirmed.checked,confirmedBy:"owner",at:nowISO()};if(!it.credit)it.credit=it.rights.holder;logIt(it,"Permiso editado");await touch(it,true);route()});
   function bindAp(){const ap=$("#re_ap",main);if(!ap)return;ap.innerHTML=repApHTML(it);
     const ok=$("#re_ok",ap);if(ok)ok.onclick=async()=>{clearTimeout(tmr);if(await approveContent(it,{source:"republicar"}))toast("Aprobada. No se programó nada: el envío a Metricool está desactivado.");route()};
-    const un=$("#re_unap",ap);if(un)un.onclick=async()=>{await revokeApproval(it,"Aprobación retirada por la dueña");toast("Aprobación quitada");route()}}
+    const un=$("#re_unap",ap);if(un)un.onclick=async()=>{await revokeApproval(it,"Aprobación retirada por la dueña");toast("Aprobación quitada");route()};
+    const au=$("#re_auth",ap);if(au)au.onclick=async()=>{if(repAuthorize(it)){await touch(it,true);toast("Programación autorizada. Aún no se envía nada.")}route()};
+    const ua=$("#re_unauth",ap);if(ua)ua.onclick=async()=>{const p={...it.publishRequest,status:"cancelado",cancelledAt:nowISO()};it.publishRequest=p;logIt(it,"Autorización de programación cancelada por la dueña");await touch(it,true);toast("Autorización cancelada");route()};
+    const se=$("#re_send",ap);if(se)se.onclick=async()=>{se.disabled=true;se.innerHTML=`<span class="spin"></span>Enviando y verificando…`;
+      try{const r=await metricoolSchedule(it,metricoolDeps());toast(r.ok?"Programado en Metricool y verificado":"Enviado, pero no se pudo confirmar")}catch(e){toast(e.message||String(e))}route()}}
   bindAp();
   const cropBind=()=>{const box=$("#re_crop_box",main);if(!box)return;box.innerHTML=repCropHTML(it);
     const fl=$("#re_full",box);if(fl)fl.onclick=()=>{S.repFull=!S.repFull;route()};

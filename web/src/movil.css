@@ -22,9 +22,9 @@
 .m-empty{color:var(--muted);font-size:.9rem;margin:4px 0;padding:14px;border:1px dashed var(--line2);border-radius:14px;text-align:center}
 .m-note{color:var(--muted);font-size:.86rem;margin:6px 0}
 .m-foot{text-align:center;margin:26px 0 8px;font-size:.9rem}
-.m-st-borrador{--sc:var(--blue)}.m-st-revision{--sc:var(--pink)}.m-st-aprobado{--sc:var(--green)}.m-st-programado{--sc:var(--orange)}.m-st-publicado{--sc:var(--navy)}
+.m-st-borrador{--sc:var(--blue)}.m-st-revision{--sc:var(--pink)}.m-st-aprobado{--sc:var(--green)}.m-st-programado{--sc:var(--orange)}.m-st-pendiente{--sc:var(--yellow)}.m-st-error{--sc:var(--danger)}.m-st-publicado{--sc:var(--navy)}
 :root[data-theme="dark"] .m-st-publicado{--sc:var(--fg)}
-.chip.m-prog{background:#FFEFD9;color:#7A4100;border-color:#FFD09A}.chip.m-pub{background:var(--ink);color:var(--inkfg);border-color:var(--ink)}
+.chip.m-prog{background:#FFEFD9;color:#7A4100;border-color:#FFD09A}.chip.m-pub{background:var(--ink);color:var(--inkfg);border-color:var(--ink)}.chip.m-pend{background:var(--yellowsoft);color:#5E4C00;border-color:#F2E08A}.chip.m-err{background:var(--accentsoft);color:var(--danger);border-color:#F6C0CC}
 :root[data-theme="dark"] .chip.m-prog{background:#3A2A12;color:var(--fg);border-color:var(--line2)}
 .m-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.78rem;color:var(--muted);margin:4px 0 6px}
 .m-legend i{display:inline-block;width:12px;height:12px;border-radius:4px;background:var(--sc);margin-right:6px;vertical-align:-2px}
@@ -88,4 +88,5 @@
 @media (max-width:400px){
   /* Cuadrículas con columnas mínimas de 300 px o más: una sola columna en teléfonos angostos (iPhone SE) */
   main [style*="minmax(3"]{grid-template-columns:minmax(0,1fr)!important}
+  main .bank{grid-template-columns:minmax(0,1fr)}
 }

@@ -115,7 +115,7 @@ for (const [name, dev] of PHONES) {
   const pr = it.publishRequest || {};
   ok(pr.status === "pendiente" && pr.approvedBy === "owner" && pr.networks.join() === "instagram,facebook" && pr.mediaId === "vb" && pr.coverId === "cov" && pr.at === "2030-01-05T10:00" && pr.rev === it.approval.rev, "Autorizar programación guarda exactamente video, portada, redes, captions y fecha");
   await page.evaluate(() => document.querySelector("#mv_ap").scrollIntoView()); await shot("4-autorizado");
-  ok(await page.evaluate(() => mState(item("r1")) === "programado" && /Autorizado/.test(document.querySelector("#mv_ap").textContent)), "La pieza queda «Programado» y lo muestra");
+  ok(await page.evaluate(() => mState(item("r1")) === "pendiente" && /Autorizado/.test(document.querySelector("#mv_ap").textContent)), "Autorizada queda «Pendiente de envío» (no «Programado» hasta que Metricool confirme) y lo muestra");
   await page.click("#mv_cancel"); await page.waitForTimeout(600);
   ok(await page.evaluate(() => !item("r1").publishRequest && !item("r1").approval && item("r1").status === "revision"), "Cancelar la autorización la regresa a revisión");
 
@@ -142,7 +142,7 @@ for (const [name, dev] of PHONES) {
   const ag = await page.locator("main").innerText();
   ok(/Hoy · /.test(ag) && ["Borrador", "Aprobado", "Publicado"].every(s => ag.includes(s)) && !(await page.locator(".vcal").count()), "Agenda vertical con borradores, aprobados y publicados");
   ok(await page.evaluate(() => { const bc = s => getComputedStyle(document.querySelector(".m-row.m-st-" + s)).borderLeftColor; return new Set(["borrador", "aprobado", "publicado"].map(bc)).size === 3; }), "Cada estado tiene su color");
-  ok(await page.evaluate(() => [...document.querySelectorAll(".m-legend span")].map(e => e.textContent).join() === "Borrador,Por aprobar,Aprobado,Programado,Publicado"), "Leyenda: borrador, por aprobar, aprobado, programado y publicado");
+  ok(await page.evaluate(() => [...document.querySelectorAll(".m-legend span")].map(e => e.textContent).join() === "Borrador,Por aprobar,Aprobado,Pendiente de envío,Programado,Publicado,Error de envío"), "Leyenda: los 7 estados");
   await page.click('[data-f="publicado"]'); await page.waitForTimeout(500);
   ok(await page.evaluate(() => [...document.querySelectorAll(".m-row")].every(r => r.classList.contains("m-st-publicado")) && document.querySelectorAll(".m-row").length === 1), "Filtrar solo publicados");
   await page.click('[data-f=""]'); await page.click("#ag_mes"); await page.waitForTimeout(800);

@@ -419,9 +419,9 @@ label.chk{display:flex!important;align-items:center;gap:8px;text-transform:none;
 .m-empty{color:var(--muted);font-size:.9rem;margin:4px 0;padding:14px;border:1px dashed var(--line2);border-radius:14px;text-align:center}
 .m-note{color:var(--muted);font-size:.86rem;margin:6px 0}
 .m-foot{text-align:center;margin:26px 0 8px;font-size:.9rem}
-.m-st-borrador{--sc:var(--blue)}.m-st-revision{--sc:var(--pink)}.m-st-aprobado{--sc:var(--green)}.m-st-programado{--sc:var(--orange)}.m-st-publicado{--sc:var(--navy)}
+.m-st-borrador{--sc:var(--blue)}.m-st-revision{--sc:var(--pink)}.m-st-aprobado{--sc:var(--green)}.m-st-programado{--sc:var(--orange)}.m-st-pendiente{--sc:var(--yellow)}.m-st-error{--sc:var(--danger)}.m-st-publicado{--sc:var(--navy)}
 :root[data-theme="dark"] .m-st-publicado{--sc:var(--fg)}
-.chip.m-prog{background:#FFEFD9;color:#7A4100;border-color:#FFD09A}.chip.m-pub{background:var(--ink);color:var(--inkfg);border-color:var(--ink)}
+.chip.m-prog{background:#FFEFD9;color:#7A4100;border-color:#FFD09A}.chip.m-pub{background:var(--ink);color:var(--inkfg);border-color:var(--ink)}.chip.m-pend{background:var(--yellowsoft);color:#5E4C00;border-color:#F2E08A}.chip.m-err{background:var(--accentsoft);color:var(--danger);border-color:#F6C0CC}
 :root[data-theme="dark"] .chip.m-prog{background:#3A2A12;color:var(--fg);border-color:var(--line2)}
 .m-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.78rem;color:var(--muted);margin:4px 0 6px}
 .m-legend i{display:inline-block;width:12px;height:12px;border-radius:4px;background:var(--sc);margin-right:6px;vertical-align:-2px}
@@ -485,6 +485,7 @@ label.chk{display:flex!important;align-items:center;gap:8px;text-transform:none;
 @media (max-width:400px){
   /* Cuadrículas con columnas mínimas de 300 px o más: una sola columna en teléfonos angostos (iPhone SE) */
   main [style*="minmax(3"]{grid-template-columns:minmax(0,1fr)!important}
+  main .bank{grid-template-columns:minmax(0,1fr)}
 }
 /* ===== Republicar con permiso (fase 1) ===== */
 .rep-steps{list-style:none;margin:0;padding:0;display:grid;gap:14px}
@@ -3458,10 +3459,15 @@ const addDays=(day,n)=>{const x=new Date(day+"T12:00");x.setDate(x.getDate()+n);
 function goHash(h){if(location.hash===h)route();else location.hash=h}
 
 /* Estado para el teléfono: borrador → por aprobar → aprobado → programado → publicado */
-const M_ST={borrador:["Borrador","s-borrador"],revision:["Por aprobar","s-revision"],aprobado:["Aprobado","s-terminado"],programado:["Programado","m-prog"],publicado:["Publicado","m-pub"]};
+const M_ST={borrador:["Borrador","s-borrador"],revision:["Por aprobar","s-revision"],aprobado:["Aprobado","s-terminado"],pendiente:["Pendiente de envío","m-pend"],programado:["Programado","m-prog"],publicado:["Publicado","m-pub"],error:["Error de envío","m-err"]};
+/* Una autorización guardada todavía NO está programada: es «Pendiente de envío» hasta que Metricool confirma. */
 function mState(it){if(pubUrlOf(it))return"publicado";
-  if(it.publishRequest&&it.publishRequest.status==="pendiente"&&publishRequestValid(it))return"programado";
-  const p=it.publicacion;if(p&&typeof p==="object"&&Object.values(p).some(x=>x&&typeof x==="object"&&/program/i.test(String(x.estado||""))))return"programado";
+  const p=it.publicacion;const vals=p&&typeof p==="object"?Object.values(p).filter(x=>x&&typeof x==="object"):[];
+  if(vals.some(x=>/^publicad/i.test(String(x.estado||""))&&x.enlace))return"publicado";
+  const pr=it.publishRequest;if(pr&&pr.status==="error")return"error";
+  if(pr&&pr.status==="enviando")return"pendiente";
+  if((pr&&pr.status==="hecho")||vals.some(x=>/^programad/i.test(String(x.estado||""))))return"programado";
+  if(pr&&pr.status==="pendiente"&&publishRequestValid(it))return"pendiente";
   if(it.approval||it.status==="terminado")return"aprobado";
   return it.status==="revision"?"revision":"borrador"}
 /* Día y hora de una pieza: autorización de la dueña > publicación real > fecha del calendario > horario sugerido */
@@ -3485,8 +3491,8 @@ const mEmpty=t=>`<p class="m-empty">${t}</p>`;
 /* ---------- Inicio ---------- */
 VIEWS.inicio=main=>{const today=ymdL(new Date());const its=S.items.filter(i=>!i.example);
   const hoy=its.filter(i=>{const w=mWhen(i);return w&&w.day===today}).sort(mSort);
-  const porAprobar=its.filter(i=>mState(i)==="revision").sort(mSort);
-  const prox=its.filter(i=>{const w=mWhen(i);return w&&w.day>today&&["aprobado","programado","revision"].includes(mState(i))}).sort(mSort);
+  const porAprobar=its.filter(i=>["revision","error"].includes(mState(i))).sort(mSort);
+  const prox=its.filter(i=>{const w=mWhen(i);return w&&w.day>today&&["aprobado","pendiente","programado","revision"].includes(mState(i))}).sort(mSort);
   const prog=its.filter(i=>mState(i)==="programado");
   main.innerHTML=`<div class="m-hello"><div class="eyebrow">${esc(dayLong(today))}</div><h1>Hoy</h1></div>
   <div class="m-kpis"><button type="button" class="m-kpi" data-go="#m_hoy"><b>${hoy.length}</b><span>Para hoy</span></button><button type="button" class="m-kpi${porAprobar.length?" hot":""}" data-go="#m_apr"><b>${porAprobar.length}</b><span>Por aprobar</span></button><button type="button" class="m-kpi" data-go="#m_prox"><b>${prog.length}</b><span>Programados</span></button></div>
@@ -3500,7 +3506,7 @@ VIEWS.inicio=main=>{const today=ymdL(new Date());const its=S.items.filter(i=>!i.
 
 /* ---------- Reels: por revisar, aprobados y publicados ---------- */
 VIEWS.reels=main=>{const all=S.items.filter(i=>i.type==="reel"&&!i.example&&!i.noPublicar);
-  const groups={revisar:all.filter(i=>["borrador","revision"].includes(mState(i))),aprobados:all.filter(i=>["aprobado","programado"].includes(mState(i))),publicados:all.filter(i=>mState(i)==="publicado")};
+  const groups={revisar:all.filter(i=>["borrador","revision","error"].includes(mState(i))),aprobados:all.filter(i=>["aprobado","pendiente","programado"].includes(mState(i))),publicados:all.filter(i=>mState(i)==="publicado")};
   const tab=groups[S.mReelTab]?S.mReelTab:"revisar";const list=groups[tab].sort((a,b)=>String(b.updatedAt||"").localeCompare(String(a.updatedAt||"")));
   const reps=cmpReports();
   main.innerHTML=`<div class="m-hello"><div class="eyebrow">Mira el video completo antes de aprobar</div><h1>Reels</h1></div>
@@ -3701,6 +3707,7 @@ async function repAddFiles(files,r){let n=0;
   for(let f of files){const heic=/\.(heic|heif)$/i.test(f.name||"");if(!/^image\//.test(f.type||"")&&!heic){toast(`${f.name}: no es una imagen`);continue}
     if(!f.type&&heic)f=new File([f],f.name,{type:"image/heic",lastModified:f.lastModified});/* mismo contenido: solo se nombra el tipo */
     if(r.files.length>=REP_MAX){toast(`Instagram admite hasta ${REP_MAX} fotos por carrusel`);break}
+    if(f.size>20*1024*1024)toast(`${f.name} pesa más de 20 MB: quedará solo en este navegador y no se podrá programar`);
     const sha=await sha256Hex(f).catch(()=>"");const dup=sha&&S.media.find(m=>m.sha256===sha);
     if(dup){if(!r.files.includes(dup.id))r.files.push(dup.id);repPrefillRights(r);toast(`${f.name} ya estaba en la Biblioteca: se reutiliza`);n++;continue}
     let w=0,h=0;try{const bm=await createImageBitmap(f);w=bm.width;h=bm.height;if(bm.close)bm.close()}catch(e){}
@@ -3716,7 +3723,9 @@ const libImages=()=>S.media.filter(m=>/^image\//.test(m.mime||"")&&!(m.tags||[])
 function repPickLibrary(r,done){const list=libImages();if(!list.length){toast("La Biblioteca todavía no tiene fotos");return}const sel=[];
   const f=dlgOpen("Elegir de la Biblioteca",`<p class="src">Toca las fotos en el orden en que quieres agregarlas. No se vuelven a subir: se usa el mismo archivo.</p>
    <div class="rep-lib">${list.slice(0,120).map(m=>`<label class="rep-libit"><input type="checkbox" value="${esc(m.id)}" ${r.files.includes(m.id)?"disabled":""}><img data-libimg="${esc(m.id)}" alt=""><span class="rep-libn" aria-hidden="true"></span><small>${esc(m.name||"")}${(m.rights&&m.rights.holder)?" · "+esc(m.rights.holder):""}${r.files.includes(m.id)?" · ya elegida":""}</small></label>`).join("")}</div>`,
-   async()=>{const room=REP_MAX-r.files.length;if(sel.length>room)toast(`Solo caben ${room} foto(s) más`);sel.slice(0,room).forEach(id=>{if(!r.files.includes(id))r.files.push(id)});repPrefillRights(r);done()},{saveLabel:"Agregar fotos",wide:true});
+   async()=>{const room=REP_MAX-r.files.length;if(sel.length>room)toast(`Solo caben ${room} foto(s) más`);const pick=sel.slice(0,room);
+    /* Fotos subidas antes desde Biblioteca: se registran su huella SHA-256 y medidas (el archivo no se toca) */
+    for(const id of pick)await ensureMediaMeta(mediaById(id)).catch(()=>{});pick.forEach(id=>{if(!r.files.includes(id))r.files.push(id)});repPrefillRights(r);done()},{saveLabel:"Agregar fotos",wide:true});
   $$("[data-libimg]",f).forEach(img=>{const m=mediaById(img.dataset.libimg);if(m)Store.url(m.ref).then(u=>{if(u)img.src=u}).catch(()=>{})});
   $$(".rep-libit input",f).forEach(c=>c.onchange=()=>{const i=sel.indexOf(c.value);if(c.checked&&i<0)sel.push(c.value);if(!c.checked&&i>=0)sel.splice(i,1);
     $$(".rep-libit",f).forEach(l=>{const v=$("input",l).value;const k=sel.indexOf(v);$(".rep-libn",l).textContent=k<0?"":String(k+1)})})}
@@ -3824,6 +3833,8 @@ function effMediaFor(it,net){return(it.originalMedia||[]).map((id,i)=>{const m=m
   const fmtBad=!fmtOkFor(net,m),ratioBad=net==="instagram"&&i===0&&igRatioBad(m);if(!fmtBad&&!ratioBad)return m;
   const c=(it.pubCopies||{})[id];const cm=c&&c.approved&&c.derivedSha===m.sha256&&mediaById(c.mediaId);if(cm&&(!ratioBad||c.fit!=="none"))return cm;return m}).filter(Boolean)}
 function netBlockers(it,net){const out=[];const ms=effMediaFor(it,net);const L=NET_L[net]||net;
+  ms.forEach((m,i)=>{if(m.ref&&(m.ref.localOnly||(m.ref.kind==="idb"&&Store.mode==="cloud")))out.push(`Foto ${i+1} (${m.name}): pesa más de 20 MB y quedó guardada solo en el navegador donde la subiste; no se puede programar ni verse en tus otros equipos. Súbela en un tamaño menor.`);
+    if(!m.sha256)out.push(`Foto ${i+1} (${m.name}): falta su huella de verificación. Vuelve a elegirla en la publicación.`)});
   ms.forEach((m,i)=>{if(!fmtOkFor(net,m))out.push(`Foto ${i+1} (${fmtName(m)}): ${L} necesita ${net==="instagram"?"JPG":"JPG o PNG"}. Prepara una copia compatible y apruébala, o quita ${L}.`)});
   if(net==="instagram"&&ms[0]&&igRatioBad(ms[0]))out.push(`La primera foto (${ms[0].w}×${ms[0].h}) está fuera de la proporción que acepta Instagram (de 4:5 a 1.91:1): Instagram la rechazaría. Prepara una copia ajustada y apruébala, o pon primero otra foto.`);
   return out}
@@ -3945,30 +3956,71 @@ function repAuthorize(it){if(!it.approval||contentRev(it)!==it.approval.rev){toa
   it.publishRequest={mode:"schedule",at:it.pubAt,networks:nets,captions,files,coverId:it.coverMediaId,mediaId:it.finalMediaId||"",rev:it.approval.rev,approvedBy:"owner",status:"pendiente",requestedAt:nowISO(),tz:"America/Mexico_City"};
   logIt(it,`Programación autorizada por la dueña: ${nets.map(n=>NET_L[n]).join(" y ")} · ${String(it.pubAt).replace("T"," ")} · versión ${it.approval.rev}`);return true}
 const dayISO=(s,d)=>{const x=new Date(String(s).slice(0,10)+"T12:00:00");x.setDate(x.getDate()+d);return x.toISOString().slice(0,10)};
+/* Clave única de envío: misma versión, fecha, redes, textos y archivos ⇒ misma clave. Impide programar dos veces lo mismo. */
+function metricoolSendKey(it){const p=it.publishRequest||{};return hashStr(stableStr({rev:p.rev,at:p.at,networks:p.networks,captions:p.captions,files:p.files}))}
+/* Ruta en el bucket privado: minúsculas y extensión real (jpg o png) */
+const mcPath=(it,m)=>`programar/${String(it.publishRequest.at).slice(0,10)}/${String(it.id).toLowerCase().replace(/[^a-z0-9-]/g,"-")}/${String(m.id).toLowerCase().replace(/[^a-z0-9-]/g,"-")}.${isPng(m)?"png":"jpg"}`;
+const mcSameDT=(f,when)=>String((f.publicationDate||{}).dateTime||"").slice(0,16)===when;
+const mcList=r=>{const d=(r&&r.data)||r;return Array.isArray(d)?d:[]};
+/* Una publicación igual ya programada (mismo texto, fecha y redes): se adopta en vez de crear otra */
+function metricoolFindTwin(list,p){const when=String(p.info.publicationDate.dateTime).slice(0,16);const nets=p.info.providers.map(x=>x.network);
+  return list.find(f=>f&&!f.draft&&mcSameDT(f,when)&&f.text===p.info.text&&nets.every(n=>(f.providers||[]).some(x=>x.network===n)))||null}
+/* Verificación después de enviar. Función pura: la usan la página y el procesador de Claude Code. */
+function metricoolVerify(created,list,when){for(const c of created){const f=list.find(x=>String(x.id)===String(c.id)||(c.uuid&&x.uuid===c.uuid));const media=(f&&f.media)||[];
+    c.checks={encontrada:!!f,fecha:!!f&&mcSameDT(f,when),redes:!!f&&c.networks.every(n=>(f.providers||[]).some(x=>x.network===n)),texto:!!f&&f.text===c.text,
+      fotos:!!f&&media.length===c.n&&media.every(u=>u&&!(c.temp||[]).includes(u)),noBorrador:!!f&&!f.draft};
+    c.verified=Object.values(c.checks).every(Boolean);delete c.temp}
+  return created.length>0&&created.every(c=>c.verified)}
+const MC_CHECK_L={encontrada:"no aparece en Metricool",fecha:"otra fecha u hora",redes:"faltan redes",texto:"el texto no coincide",fotos:"faltan fotos o siguen en el enlace temporal",noBorrador:"quedó como borrador"};
+async function mcSave(it,patch,msg){it.publishRequest={...it.publishRequest,...patch};if(msg)logIt(it,msg);await touch(it,true)}
+function mcFinish(it,created,okAll,deps){const pub={...(it.publicacion||{})};
+  for(const c of created)for(const n of c.networks)pub[n]={estado:okAll?"programado":"no confirmado",metricoolId:c.id,metricoolUuid:c.uuid||"",plannerUrl:c.plannerUrl||"",verificado:c.verified};
+  pub.programadoEn=nowISO();if(deps.simulado)pub.simulado=true;it.publicacion=pub;
+  const bad=created.filter(c=>!c.verified).map(c=>c.networks.map(n=>NET_L[n]).join(" y ")+": "+Object.entries(c.checks||{}).filter(([,v])=>!v).map(([k])=>MC_CHECK_L[k]||k).join(", "));
+  it.publishRequest={...it.publishRequest,status:okAll?"hecho":"error",metricool:created,doneAt:nowISO(),error:okAll?"":"Metricool no confirmó todo · "+bad.join(" · ")};
+  logIt(it,okAll?`${deps.simulado?"[SIMULACIÓN] ":""}Programado en Metricool y verificado (${created.map(c=>c.id+(c.existing?" ya existía":"")).join(", ")})`:`${deps.simulado?"[SIMULACIÓN] ":""}Enviado a Metricool pero NO confirmado: ${bad.join(" · ")}`)}
+function mcRange(pr,brand){return{brandId:String(brand.id),fromDate:dayISO(pr.at,-1)+"T00:00:00",toDate:dayISO(pr.at,1)+"T23:59:59",timezone:brand.tz||pr.tz||"America/Mexico_City"}}
 async function metricoolSchedule(it,deps){
   if(!deps)throw new Error("El envío a Metricool no está activado.");
+  const st0=(it.publishRequest||{}).status;
+  if(st0==="hecho")throw new Error("Esta publicación ya está programada en Metricool: no se vuelve a enviar.");
+  if(st0==="enviando"||st0==="error")throw new Error("Hubo un envío que no terminó: usa «Comprobar en Metricool» antes de reintentar.");
   if(!publishRequestValid(it))throw new Error("No hay una autorización válida para esta versión.");
-  const pr=it.publishRequest;const pre=(await metricoolPreflight(it)).filter(c=>!/Envío a Metricool activado/.test(c.t));const bad=pre.filter(c=>!c.ok);if(bad.length)throw new Error(bad.map(c=>c.t).join(" · "));
+  const pr=it.publishRequest;const key=metricoolSendKey(it);
+  const twin=S.items.find(x=>x.id!==it.id&&x.publishRequest&&x.publishRequest.sendKey===key&&["enviando","hecho"].includes(x.publishRequest.status));
+  if(twin)throw new Error(`Ya se envió una publicación idéntica («${twin.title}»): no se duplica.`);
+  const pre=(await metricoolPreflight(it)).filter(c=>!/Envío a Metricool activado/.test(c.t));const bad=pre.filter(c=>!c.ok);if(bad.length)throw new Error(bad.map(c=>c.t).join(" · "));
   for(const n of pr.networks){const now=effMediaFor(it,n).map(m=>m.id).join(",");if(now!==(pr.files[n]||[]).map(f=>f.id).join(","))throw new Error(`Los archivos de ${NET_L[n]} no coinciden con lo autorizado.`)}
-  const files=[...new Map(pr.networks.flatMap(n=>effMediaFor(it,n)).map(m=>[m.id,m])).values()];const urls={};
-  for(const m of files){const blob=await Store.getBlob(m.ref);const sha=await sha256Hex(blob);if(sha!==m.sha256)throw new Error(`La foto ${m.name} cambió: no se envía.`);
-    urls[m.id]=await deps.upload(blob,{path:`programar/${String(it.pubAt).slice(0,10)}/${it.id}/${m.id}.jpg`,sha256:sha,mime:m.mime})}
-  const brand=await deps.brand();const payloads=metricoolPayloads(it,{brandId:brand.id,mediaUrls:urls});const created=[];
-  for(const p of payloads){if(p.info.draft||!p.info.autoPublish)throw new Error("Error interno: el envío real no puede ser borrador.");
-    const r=await deps.call("createScheduledPost",{blogId:p.blogId,date:p.date,info:JSON.stringify(p.info)});const d=(r&&r.data)||r||{};
-    created.push({id:d.id,uuid:d.uuid||"",plannerUrl:d.plannerUrl||"",networks:p.info.providers.map(x=>x.network),text:p.info.text,n:p.info.media.length,temp:p.info.media})}
-  const res=await deps.call("getScheduledPosts",{brandId:String(brand.id),fromDate:dayISO(it.pubAt,-1)+"T00:00:00",toDate:dayISO(it.pubAt,1)+"T23:59:59",timezone:brand.tz||"America/Mexico_City"});
-  const list=(res&&res.data)||res||[];const when=String(it.pubAt).slice(0,16);
-  for(const c of created){const f=list.find(x=>String(x.id)===String(c.id));const media=(f&&f.media)||[];
-    c.checks={encontrada:!!f,fecha:!!f&&String((f.publicationDate||{}).dateTime||"").slice(0,16)===when,redes:!!f&&c.networks.every(n=>(f.providers||[]).some(x=>x.network===n)),
-      texto:!!f&&f.text===c.text,fotos:media.length===c.n&&media.every(u=>u&&!c.temp.includes(u)),noBorrador:!!f&&!f.draft};
-    c.verified=Object.values(c.checks).every(Boolean);delete c.temp}
-  const okAll=created.length>0&&created.every(c=>c.verified);const pub={...(it.publicacion||{})};
-  for(const c of created)for(const n of c.networks)pub[n]={estado:okAll?"programado":"no confirmado",metricoolId:c.id,plannerUrl:c.plannerUrl,verificado:c.verified};
-  pub.programadoEn=nowISO();if(deps.simulado)pub.simulado=true;it.publicacion=pub;
-  it.publishRequest={...pr,status:okAll?"hecho":"error",metricool:created,doneAt:nowISO()};
-  logIt(it,okAll?`${deps.simulado?"[SIMULACIÓN] ":""}Programado en Metricool y verificado (${created.map(c=>c.id).join(", ")})`:`${deps.simulado?"[SIMULACIÓN] ":""}Enviado a Metricool pero NO confirmado: revisa en Metricool`);
-  await touch(it,true);return{ok:okAll,created}}
+  /* Bloqueo guardado ANTES de subir o crear: si la página se cierra a medio envío, no se vuelve a enviar a ciegas */
+  await mcSave(it,{status:"enviando",sendKey:key,sendStartedAt:nowISO(),error:""},"Envío a Metricool iniciado");
+  try{const files=[...new Map(pr.networks.flatMap(n=>effMediaFor(it,n)).map(m=>[m.id,m])).values()];const urls={};
+    for(const m of files){const blob=await Store.getBlob(m.ref);const sha=await sha256Hex(blob);if(sha!==m.sha256)throw new Error(`La foto ${m.name} cambió: no se envía.`);
+      urls[m.id]=await deps.upload(blob,{path:mcPath(it,m),sha256:sha,mime:m.mime})}
+    const brand=await deps.brand();const payloads=metricoolPayloads(it,{brandId:brand.id,mediaUrls:urls});const range=mcRange(pr,brand);
+    const before=mcList(await deps.call("getScheduledPosts",range));const created=[];
+    for(const p of payloads){if(p.info.draft||!p.info.autoPublish)throw new Error("Error interno: el envío real no puede ser borrador.");
+      const base={networks:p.info.providers.map(x=>x.network),text:p.info.text,n:p.info.media.length,temp:p.info.media};const ex=metricoolFindTwin(before,p);
+      if(ex){created.push({...base,id:ex.id,uuid:ex.uuid||"",plannerUrl:ex.plannerUrl||"",existing:true});continue}
+      const r=await deps.call("createScheduledPost",{blogId:p.blogId,date:p.date,info:JSON.stringify(p.info)});const d=(r&&r.data)||r||{};
+      created.push({...base,id:d.id,uuid:d.uuid||"",plannerUrl:d.plannerUrl||""})}
+    const list=mcList(await deps.call("getScheduledPosts",range));const okAll=metricoolVerify(created,list,String(pr.at).slice(0,16));
+    mcFinish(it,created,okAll,deps);await touch(it,true);return{ok:okAll,created}}
+  catch(e){await mcSave(it,{status:"error",error:String((e&&e.message)||e),failedAt:nowISO()},"Envío a Metricool con error: "+((e&&e.message)||e));throw e}}
+/* Comprobar en Metricool tras un envío interrumpido o con error: adopta lo que ya existe; si no existe nada, permite reintentar. Nunca crea. */
+async function metricoolReconcile(it,deps){if(!deps)throw new Error("La conexión con Metricool no está activada.");const pr=it.publishRequest;
+  if(!pr||!["enviando","error"].includes(pr.status))throw new Error("No hay un envío por comprobar.");
+  const brand=await deps.brand();const payloads=metricoolPayloads(it,{brandId:brand.id});const list=mcList(await deps.call("getScheduledPosts",mcRange(pr,brand)));const created=[];
+  for(const p of payloads){const ex=metricoolFindTwin(list,p);if(ex)created.push({networks:p.info.providers.map(x=>x.network),text:p.info.text,n:p.info.media.length,id:ex.id,uuid:ex.uuid||"",plannerUrl:ex.plannerUrl||"",existing:true})}
+  if(!created.length){await mcSave(it,{status:"pendiente",error:"",checkedAt:nowISO(),note:"Metricool no tenía esta publicación: se puede reintentar"},"Comprobado en Metricool: no estaba programada; se puede volver a enviar");return{ok:false,found:0,expected:payloads.length}}
+  if(created.length<payloads.length){await mcSave(it,{status:"error",error:`Metricool tiene ${created.length} de ${payloads.length} publicaciones: revisa en Metricool antes de hacer nada`,checkedAt:nowISO()},"Comprobado en Metricool: envío incompleto");return{ok:false,found:created.length,expected:payloads.length}}
+  const okAll=metricoolVerify(created,list,String(pr.at).slice(0,16));mcFinish(it,created,okAll,deps);await touch(it,true);return{ok:okAll,found:created.length,expected:payloads.length}}
+/* ¿Ya se publicó? Se busca en la analítica de Metricool ya guardada (lectura), por fecha cercana y el mismo inicio de texto. Nunca se marca sin enlace. */
+function metricoolMatchPublished(it){const pr=it.publishRequest;if(!pr||pr.status!=="hecho"||!pr.at||new Date(pr.at)>new Date())return[];const t0=new Date(pr.at).getTime();const out=[];
+  const head=s=>String(s||"").replace(/\s+/g," ").trim().slice(0,60).toLowerCase();
+  for(const[net,snap]of[["instagram",typeof latestSnap==="function"?latestSnap():null],["facebook",typeof latestFB==="function"?latestFB():null]]){if(!(pr.networks||[]).includes(net)||!snap)continue;
+    const want=head((pr.captions||{})[net]);const c=[...(snap.posts||[]),...(snap.reels||[])].find(x=>x.url&&Math.abs(new Date(String(x.date).length>10?x.date:x.date+"T12:00").getTime()-t0)<36e5*3&&want&&head(x.caption)===want);
+    if(c)out.push({net,url:c.url,date:c.date,fuente:snap.source+" · "+fmtDT(snap.fetchedAt)})}
+  return out}
 /* --- Recorte de Instagram: se muestra y la dueña decide; los archivos nunca se recortan en Content HQ --- */
 function repCropHTML(it){const nets=(it.pubNetworks||[]).filter(n=>NET_L[n]);const rows=[];
   (it.originalMedia||[]).forEach((id,i)=>{const m=mediaById(id);if(!m)return;const fmtNets=nets.filter(n=>!fmtOkFor(n,m));const ratio=nets.includes("instagram")&&i===0&&igRatioBad(m);if(!fmtNets.length&&!ratio)return;
@@ -3987,10 +4039,14 @@ function repCropHTML(it){const nets=(it.pubNetworks||[]).filter(n=>NET_L[n]);con
 /* --- Pantalla de la publicación: vista previa, descripción, redes, fecha y aprobación --- */
 function repMcHTML(it){const deps=metricoolDeps();const pr=it.publishRequest;const pub=it.publicacion||{};
   const sim=deps?`<span class="chip m-prog">SIMULACIÓN · no es Metricool real</span> `:"";
-  if(pr&&pr.status==="hecho"){const posts=pr.metricool||[];return`<div class="m-ok"><b>${pub.simulado?"[Simulación] ":""}Programado en Metricool y verificado</b>: ${esc(posts.map(c=>c.networks.map(n=>NET_L[n]).join(" y ")+" · id "+c.id).join(" — "))}. Las fotos ya están en Metricool.</div>`}
-  if(pr&&pr.status==="error")return`<p class="err">Se envió a Metricool pero no se pudo confirmar. Revisa el calendario de Metricool antes de reintentar.</p>`;
-  if(pr&&pr.status==="pendiente"&&publishRequestValid(it))return`<div class="m-ok"><b>Programación autorizada</b>: ${esc((pr.networks||[]).map(n=>NET_L[n]).join(" y "))} · ${esc(String(pr.at).replace("T"," "))}.</div>
-    ${sim}<button type="button" class="primary m-big" id="re_send" ${deps?"":"disabled"}>Enviar a Metricool</button>
+  if(pr&&pr.status==="hecho"){const posts=pr.metricool||[];const pubd=metricoolMatchPublished(it);
+    return`<div class="m-ok"><b>${pub.simulado?"[Simulación] ":""}Programado en Metricool y verificado</b>: ${esc(posts.map(c=>c.networks.map(n=>NET_L[n]).join(" y ")+" · id "+c.id+(c.existing?" (ya existía, no se duplicó)":"")).join(" — "))}. Las fotos ya están en Metricool.</div>
+     ${new Date(pr.at)<new Date()?(pubd.length?`<p class="src">La analítica de Metricool muestra ${pubd.map(x=>`${esc(NET_L[x.net])}: ${linkA(x.url,"publicación")}`).join(" · ")}.</p><button type="button" id="re_pubok">Registrar como publicada</button>`:`<p class="src">La hora ya pasó. Actualiza tus resultados de Metricool en «Mis resultados» para confirmar que se publicó; nada se marca como publicado sin su enlace.</p>`):""}`}
+  if(pr&&(pr.status==="enviando"||pr.status==="error"))return`<p class="err"><b>${pr.status==="enviando"?"El envío a Metricool no terminó.":"Error de envío."}</b> ${esc(pr.error||"")} No se reintenta solo: primero comprueba qué recibió Metricool.</p>
+    ${sim}<button type="button" class="primary m-big" id="re_recon" ${deps?"":"disabled"}>Comprobar en Metricool</button><button type="button" id="re_unauth">Cancelar autorización</button>
+    <p class="src">Si cancelas y Metricool ya la tenía programada, bórrala también en Metricool.</p>`;
+  if(pr&&pr.status==="pendiente"&&publishRequestValid(it))return`<div class="m-ok"><b>Programación autorizada · pendiente de envío</b>: ${esc((pr.networks||[]).map(n=>NET_L[n]).join(" y "))} · ${esc(String(pr.at).replace("T"," "))}.</div>
+    ${pr.note?`<p class="src">${esc(pr.note)}</p>`:""}${sim}<button type="button" class="primary m-big" id="re_send" ${deps?"":"disabled"}>Enviar a Metricool</button>
     ${deps?"":`<p class="src">El envío a Metricool todavía no está activado: falta tu autorización para conectarlo y la función segura de Supabase. Nada se envía.</p>`}<button type="button" id="re_unauth">Cancelar autorización</button>`;
   return`<p class="src">Para programarla, autoriza exactamente esta versión: fotos y su orden en cada red, descripción de cada red, redes y fecha y hora. Si cambias algo después, la autorización deja de valer.</p>
     <button type="button" class="primary m-big" id="re_auth">Autorizar programación</button>`}
@@ -3998,7 +4054,10 @@ function repApHTML(it){const iss=approvalIssues(it,{source:"republicar"});return
       ${repMcHTML(it)}<button type="button" id="re_unap">Quitar aprobación</button>`
      :`${iss.length?`<ul class="m-issues">${iss.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}<button type="button" class="primary m-big" id="re_ok" ${iss.length?"disabled":""}>Aprobar esta publicación</button>
       <p class="src">Apruebas exactamente: las ${it.originalMedia.length} fotos en este orden, la descripción de cada red, las redes y la fecha y hora.</p>`}`}
-function repEditor(main,it){const st=typeof mState==="function"?mState(it):"";const warn=igWarnings(it);const net=S.repNet==="facebook"&&(it.pubNetworks||[]).includes("facebook")?"facebook":"instagram";
+const META_CHK=new Set();/* solo en memoria: no se guarda en tus datos */
+function repEditor(main,it){if(!META_CHK.has(it.id)){META_CHK.add(it.id);const miss=(it.originalMedia||[]).map(mediaById).filter(m=>m&&(!m.sha256||!m.w));
+    if(miss.length)Promise.all(miss.map(m=>ensureMediaMeta(m).catch(()=>false))).then(r=>{if(r.some(Boolean)&&main.isConnected)route()})}
+  const st=typeof mState==="function"?mState(it):"";const warn=igWarnings(it);const net=S.repNet==="facebook"&&(it.pubNetworks||[]).includes("facebook")?"facebook":"instagram";
   const r=it.rights||{};
   const ownP=r.basis==="propio";
   main.innerHTML=head(esc(it.title),`${ownP?"Publicación con tus fotografías originales":"Republicación con permiso"}${it.credit?" · fotos de "+esc(it.credit):""}. Borrador hasta que lo apruebes. Solo se programa si tú lo autorizas.`,`<span id="re_st">${st?stChip(st):""}</span><a class="btn" href="#nueva" id="re_new">+ Nueva publicación</a><a class="btn" href="#calendario">Calendario</a>`)+
@@ -4050,7 +4109,12 @@ function repEditor(main,it){const st=typeof mState==="function"?mState(it):"";co
     const au=$("#re_auth",ap);if(au)au.onclick=async()=>{if(repAuthorize(it)){await touch(it,true);toast("Programación autorizada. Aún no se envía nada.")}route()};
     const ua=$("#re_unauth",ap);if(ua)ua.onclick=async()=>{const p={...it.publishRequest,status:"cancelado",cancelledAt:nowISO()};it.publishRequest=p;logIt(it,"Autorización de programación cancelada por la dueña");await touch(it,true);toast("Autorización cancelada");route()};
     const se=$("#re_send",ap);if(se)se.onclick=async()=>{se.disabled=true;se.innerHTML=`<span class="spin"></span>Enviando y verificando…`;
-      try{const r=await metricoolSchedule(it,metricoolDeps());toast(r.ok?"Programado en Metricool y verificado":"Enviado, pero no se pudo confirmar")}catch(e){toast(e.message||String(e))}route()}}
+      try{const r=await metricoolSchedule(it,metricoolDeps());toast(r.ok?"Programado en Metricool y verificado":"Enviado, pero no se pudo confirmar")}catch(e){toast(e.message||String(e))}route()};
+    const rc=$("#re_recon",ap);if(rc)rc.onclick=async()=>{rc.disabled=true;rc.innerHTML=`<span class="spin"></span>Comprobando…`;
+      try{const r=await metricoolReconcile(it,metricoolDeps());toast(r.ok?"Metricool la tiene programada: verificado":r.found===0?"Metricool no la tenía: puedes volver a enviarla":"Revisa en Metricool: no está completa")}catch(e){toast(e.message||String(e))}route()};
+    const po=$("#re_pubok",ap);if(po)po.onclick=async()=>{const m=metricoolMatchPublished(it);if(!m.length)return;const pub={...(it.publicacion||{})};
+      for(const x of m)pub[x.net]={...(pub[x.net]||{}),estado:"publicado",enlace:x.url,verificado:x.fuente};pub.publicadoEn=pub.publicadoEn||it.publishRequest.at;it.publicacion=pub;
+      logIt(it,"Publicada según la analítica de Metricool: "+m.map(x=>x.url).join(" · "));await touch(it,true);toast("Registrada como publicada");route()}}
   bindAp();
   const cropBind=()=>{const box=$("#re_crop_box",main);if(!box)return;box.innerHTML=repCropHTML(it);
     const fl=$("#re_full",box);if(fl)fl.onclick=()=>{S.repFull=!S.repFull;route()};
@@ -4071,6 +4135,157 @@ VIEWS.insp=main=>{inspBase(main);const x=S.inspo.find(i=>i.id===S.inspId);if(!x)
    ${mine.length?`<p class="src">Publicaciones creadas: ${mine.map(i=>`<a href="#ficha" data-fi="${esc(i.id)}">${esc(i.title)}</a>`).join(", ")}</p>`:""}`;
   const h=$(".head",main);if(h)h.after(box);else main.prepend(box);
   $("#rp_from",box).onclick=()=>repStart(x);$$("[data-fi]",box).forEach(a=>a.onclick=e=>{e.preventDefault();S.fichaId=a.dataset.fi;goHash("#ficha")})};
+
+/* ================= Fase 2 · Biblioteca confiable, investigación con evidencia e inteligencia de contenido (2 dic 2026) =================
+   Reglas: nada se inventa. Cada hallazgo dice si está COMPROBADO (dato con fuente y fecha) o es una HIPÓTESIS.
+   Solo se proponen productos que existen en el catálogo importado de Shopify. Nada se publica desde aquí. */
+
+/* ---------- Biblioteca: HEIC por extensión, huella SHA-256, sin duplicados y aviso de archivos grandes ---------- */
+const MAX_CLOUD=20*1024*1024;
+const isHeicName=n=>/\.(heic|heif)$/i.test(n||"");
+/* Completa huella y medidas de una foto ya guardada (fotos subidas antes desde Biblioteca). El archivo no se toca. */
+async function ensureMediaMeta(m){if(!m||!/^image\//.test(m.mime||"image/"))return false;let ch=false;
+  if(!m.w&&m.width){m.w=m.width;m.h=m.height;ch=true}
+  if(!m.sha256||!m.w){let b=null;try{b=await Store.getBlob(m.ref)}catch(e){}
+    if(b){if(!m.sha256){m.sha256=await sha256Hex(b);ch=true}
+      if(!m.w){try{const bm=await createImageBitmap(b);m.w=bm.width;m.h=bm.height;if(bm.close)bm.close();ch=true}catch(e){}}}}
+  if(ch)await Store.save("media",m);return ch}
+uploadFiles=async function(files){
+  const ok=[];for(let f of files){if(!/^(image|video)\//.test(f.type||"")){if(isHeicName(f.name))f=new File([f],f.name,{type:"image/heic",lastModified:f.lastModified});else continue}ok.push(f)}
+  if(ok.length<files.length)toast("Solo se aceptan fotos y videos");
+  const box=$("#upl");let done=0,dup=0,local=0;
+  for(const f of ok){if(box)box.textContent=`Subiendo ${done+dup+1} de ${ok.length}: ${f.name}`;
+    try{const sha=await sha256Hex(f).catch(()=>"");const twin=sha&&S.media.find(m=>m.sha256===sha);
+      if(twin){dup++;toast(`${f.name} ya estaba en la Biblioteca (${twin.name}): no se duplicó`);continue}
+      const tmp=URL.createObjectURL(f);const meta=await probe(f,tmp);URL.revokeObjectURL(tmp);
+      const ref=await Store.putBlob(f);if(ref.localOnly)local++;
+      const m={id:uid(),name:f.name,mime:f.type,size:f.size,tags:[],ref,sha256:sha,createdAt:new Date().toISOString(),...meta};if(m.width&&!m.w){m.w=m.width;m.h=m.height}
+      await Store.save("media",m);S.media.push(m);done++}
+    catch(e){toast("No se subió "+f.name+": "+(e.message||e.code||e))}}
+  toast(`${done} archivo(s) guardado(s)${dup?` · ${dup} repetido(s) sin duplicar`:""}${local?` · ${local} de más de 20 MB quedó solo en este navegador`:""}`);if((location.hash||"#panel")==="#biblioteca")route()};
+
+/* ---------- Comprobado vs. hipótesis ---------- */
+const EV={ok:["Comprobado","s-terminado"],pub:["Dato público anotado","s-idea"],hip:["Hipótesis","s-revision"]};
+const evChip=k=>`<span class="chip ${EV[k][1]}" title="${k==="ok"?"Dato medido con fuente y fecha":k==="pub"?"Cifra vista en una publicación pública y anotada a mano con su fuente":"Sin datos suficientes: probarlo antes de darlo por cierto"}">${EV[k][0]}</span>`;
+
+/* ---------- Banco de 21 estructuras de hooks (redacción propia; {producto} solo del catálogo real) ---------- */
+const HOOK_STRUCT=[
+ {n:1,id:"error",name:"Error común",fam:"Afirmación",tpl:"El error que más vemos al usar {producto}",use:"Educar; muestra el error y la solución con material real."},
+ {n:2,id:"antes",name:"Antes y después",fam:"Afirmación",tpl:"{ocasion}: así estaba el espacio y así quedó",use:"Inspirar; mismo encuadre, espacio vacío y decorado."},
+ {n:3,id:"pregunta",name:"Pregunta directa",fam:"Pregunta",tpl:"¿Sabes qué globos combinan mejor con {producto}?",use:"Atraer; respóndela en los primeros segundos."},
+ {n:4,id:"si",name:"Condicional",fam:"Condicional (Si…)",tpl:"Si decoras {ocasion}, guarda esta idea",use:"Segmentar al público correcto desde la primera frase."},
+ {n:5,id:"mito",name:"Mito y realidad",fam:"Contraste",tpl:"Lo que casi nadie sabe de {producto}",use:"Educar; el dato debe estar en la ficha del producto."},
+ {n:6,id:"lista",name:"Lista numerada",fam:"Afirmación",tpl:"3 formas de usar {producto} en {ocasion}",use:"Carrusel o Reel con una idea por toma."},
+ {n:7,id:"pasos",name:"Paso a paso",fam:"Afirmación",tpl:"Cómo armar un arreglo con {producto}, paso a paso",use:"Tutorial grabado con producto real."},
+ {n:8,id:"resultado",name:"Resultado primero",fam:"Afirmación",tpl:"Así queda {producto} montado; te enseño cómo",use:"Muestra el final en el segundo 1 y luego el proceso."},
+ {n:9,id:"cliente",name:"Pregunta de una clienta",fam:"Pregunta",tpl:"Nos preguntaron: «{pregunta}»",use:"Solo con una pregunta real registrada."},
+ {n:10,id:"compara",name:"Comparación",fam:"Contraste",tpl:"{producto} o {producto2}: cuál conviene para {ocasion}",use:"Dos productos reales del catálogo; sin precios."},
+ {n:11,id:"detras",name:"Detrás de cámaras",fam:"Afirmación",tpl:"Así preparamos un pedido de {producto}",use:"Bodega y empaque reales."},
+ {n:12,id:"nuevo",name:"Novedad en el catálogo",fam:"Anuncio",tpl:"Ya está en nuestro catálogo: {producto}",use:"Solo si el producto está en el catálogo; nunca hablar de existencias."},
+ {n:13,id:"pov",name:"Punto de vista",fam:"POV",tpl:"POV: te piden {ocasion} para mañana",use:"Tono espontáneo; el producto manda."},
+ {n:14,id:"truco",name:"Truco que ahorra tiempo",fam:"Afirmación",tpl:"El truco que usamos para montar {producto} más rápido",use:"El truco debe probarse en video real."},
+ {n:15,id:"check",name:"Lista de revisión",fam:"Condicional (Si…)",tpl:"Antes de tu próxima {ocasion}, revisa esto",use:"Carrusel guardable."},
+ {n:16,id:"reventa",name:"Para revender",fam:"Condicional (Si…)",tpl:"Si vendes globos, {producto} se presta para {ocasion}",use:"Dirigido a tiendas y revendedores; sin precios."},
+ {n:17,id:"detalle",name:"Detalle que nadie ve",fam:"Contraste",tpl:"Un detalle de {producto} en el que casi nadie se fija",use:"Primer plano real del producto."},
+ {n:18,id:"guarda",name:"Pide guardar",fam:"Afirmación",tpl:"Guarda esto para tu próxima {ocasion}",use:"Cierre o portada de carrusel útil."},
+ {n:19,id:"comenta",name:"Invita a comentar",fam:"Pide comentar",tpl:"¿Para qué evento usarías {producto}? Te leemos",use:"Pregunta abierta; en tus datos pedir comentarios rinde poco, úsalo poco."},
+ {n:20,id:"reto",name:"Reto con tiempo real",fam:"Afirmación",tpl:"Montamos {producto} en {minutos} minutos",use:"Solo con el tiempo medido en el video."},
+ {n:21,id:"temporada",name:"Temporada",fam:"Anuncio",tpl:"Ideas para {ocasion} con {producto}",use:"Fechas clave de México; productos del catálogo."}];
+const HOOK_FILL=(h,{p,p2,oc,q,min})=>h.tpl.replace("{producto2}",p2?p2.title:"[elige un segundo producto del catálogo]").replace("{producto}",p?p.title:"[elige un producto del catálogo]")
+  .replace("{ocasion}",oc||"tu próximo evento").replace("{pregunta}",q||"[pregunta real de una clienta]").replace("{minutos}",min||"[minutos medidos]");
+const HOOK_NEEDS=h=>({cliente:"Una pregunta real registrada",compara:"Dos productos reales del catálogo",reto:"El tiempo medido en el video",mito:"El dato en la ficha del producto",truco:"Probar el truco en video real",nuevo:"Confirmar que el producto sigue en el catálogo"}[h.id]||"");
+/* Qué dicen tus Reels de cada familia de hook (retención a 3 s medida por Metricool) */
+function hookFamilyStats(){const sn=latestSnap();const reels=contentsOf(sn).filter(c=>c.kind==="reel"&&c.reach>0);const base=med(reels.map(c=>c.viewRate));
+  const g={};groupStats(reels,hookType).forEach(x=>g[x.key]=x);return{g,base,sn}}
+function hookStructHTML(){const{g,base,sn}=hookFamilyStats();const cats=[...S.catalog].sort((a,b)=>a.title.localeCompare(b.title,"es"));
+  return`<section class="panel" id="hk_bank" style="margin-top:18px"><div class="row" style="justify-content:space-between;align-items:end"><div><div class="eyebrow">21 estructuras adaptables</div><h2>Banco de estructuras de hooks</h2>
+   <p class="src" style="max-width:70ch">Elige un producto real y una ocasión: cada estructura se llena con ese producto. «Comprobado» solo cuando tus Reels con ese tipo de arranque tienen datos de Metricool (3 o más); si no, es una hipótesis para probar.</p></div></div>
+   <div class="row flt" style="margin:10px 0"><select id="hk_p" aria-label="Producto"><option value="">Producto del catálogo…</option>${cats.map(p=>`<option value="${esc(p.id)}">${esc(p.title)}</option>`).join("")}</select>
+    <select id="hk_p2" aria-label="Segundo producto"><option value="">Segundo producto (comparación)…</option>${cats.map(p=>`<option value="${esc(p.id)}">${esc(p.title)}</option>`).join("")}</select>
+    <select id="hk_oc" aria-label="Ocasión"><option value="">Ocasión…</option>${optList(OCCASIONS,"")}</select></div>
+   ${cats.length?"":`<p class="warn">Importa el catálogo para llenar las estructuras con productos reales.</p>`}
+   <div class="bank" id="hk_list">${HOOK_STRUCT.map(h=>{const s=g[h.fam];const ok=s&&s.n>=3&&s.viewRate!=null;
+     return`<article class="icard" data-hk="${h.id}"><div class="row" style="justify-content:space-between"><span class="chip">${h.n}. ${esc(h.name)}</span>${evChip(ok?"ok":"hip")}</div>
+      <div class="hook" data-hkt>${esc(HOOK_FILL(h,{}))}</div><p class="src" style="margin:0">${esc(h.use)}</p>
+      <p class="src" style="margin:0">${ok?`Tus Reels tipo «${esc(h.fam)}»: retención a 3 s ${pct(s.viewRate)} (mediana de ${s.n}; cuenta: ${pct(base)}) · Metricool ${esc(fmtDT(sn.fetchedAt))}`:`Sin datos suficientes de tus Reels tipo «${esc(h.fam)}».`}</p>
+      ${HOOK_NEEDS(h)?`<p class="src" style="margin:0"><b>Requiere:</b> ${esc(HOOK_NEEDS(h))}</p>`:""}<div class="row"><button type="button" data-hksave="${h.id}">Guardar como idea</button></div></article>`}).join("")}</div></section>`}
+function bindHookStruct(main){const box=$("#hk_bank",main);if(!box)return;const cur=()=>({p:catById($("#hk_p",box).value),p2:catById($("#hk_p2",box).value),oc:$("#hk_oc",box).value});
+  const paint=()=>{const c=cur();$$("[data-hk]",box).forEach(el=>{const h=HOOK_STRUCT.find(x=>x.id===el.dataset.hk);$("[data-hkt]",el).textContent=HOOK_FILL(h,c)})};
+  ["hk_p","hk_p2","hk_oc"].forEach(id=>$("#"+id,box).onchange=paint);
+  $$("[data-hksave]",box).forEach(b=>b.onclick=async()=>{const h=HOOK_STRUCT.find(x=>x.id===b.dataset.hksave);const c=cur();if(!c.p){toast("Elige primero un producto real del catálogo");return}
+    if(h.id==="compara"&&!c.p2){toast("Elige el segundo producto del catálogo");return}
+    const{g}=hookFamilyStats();const s=g[h.fam];const ok=s&&s.n>=3&&s.viewRate!=null;
+    const idea={id:uid(),hook:HOOK_FILL(h,c),objective:"educar",audience:"decoradoras",format:"reel",productId:c.p.id,topic:c.oc||"",script:"",shots:"",cta:"",
+      why:`Estructura «${h.name}»: ${h.use}`,evidence:ok?`Tus Reels con arranque tipo «${h.fam}»: retención a 3 s ${pct(s.viewRate)} (mediana de ${s.n} Reels, Metricool).`:"",
+      missing:[ok?"":"Hipótesis: esta estructura no está probada con tus datos.",HOOK_NEEDS(h)].filter(Boolean).join(" "),hookStructure:h.id,evidenceLevel:ok?"comprobado":"hipotesis",
+      refs:[],status:"nueva",priority:"media",source:"Banco de estructuras de hooks",createdAt:nowISO()};
+    await saveDoc("ideabank",idea);toast("Idea guardada en el banco como «Nueva»");route()})}
+
+/* ---------- Preguntas reales de clientes → ideas ---------- */
+const QCHAN=[["whatsapp","WhatsApp"],["dm","Mensaje directo"],["comentario","Comentario"],["tienda","En tienda"],["correo","Correo"],["otro","Otro"]];
+const normQ=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9ñ ]+/g," ").replace(/\s+/g," ").trim();
+const questions=()=>S.ideabank.filter(x=>x.question&&x.question.text);
+function questionsHTML(){const qs=questions();const by={};qs.forEach(x=>{const k=normQ(x.question.text);(by[k]=by[k]||[]).push(x)});
+  return`<section class="panel" id="q_box" style="margin-top:18px"><div class="eyebrow">Ideas basadas en preguntas reales</div><h2>Preguntas de clientes</h2>
+   <p class="src" style="max-width:70ch">Anota preguntas que de verdad te hicieron (WhatsApp, mensajes, comentarios, tienda). Cada una se guarda con su canal y fecha y se convierte en una idea «Comprobada» como necesidad real; el contenido de la respuesta debe salir de la ficha del producto.</p>
+   <form id="q_form" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-top:8px;align-items:end">
+    <label style="grid-column:1/-1">Pregunta, tal como la hicieron<input name="q" required placeholder="Ej.: ¿cuántos globos necesito para un arco de 3 metros?"></label>
+    <label>Canal<select name="ch">${optList(QCHAN,"whatsapp")}</select></label><label>Fecha<input type="date" name="d" value="${today()}"></label>
+    <label>Quién pregunta<select name="aud">${optList(AUDS,"decoradoras")}</select></label>
+    <label>Producto relacionado<select name="p"><option value="">— Ninguno —</option>${[...S.catalog].sort((a,b)=>a.title.localeCompare(b.title,"es")).map(p=>`<option value="${esc(p.id)}">${esc(p.title)}</option>`).join("")}</select></label>
+    <button class="primary" type="submit">Guardar pregunta e idea</button></form>
+   ${Object.keys(by).length?`<div class="list" style="margin-top:12px">${Object.values(by).sort((a,b)=>b.length-a.length).map(arr=>{const x=arr[0];return`<div class="idea"><div><b>«${esc(x.question.text)}»</b><div class="src">${arr.length>1?`Preguntada ${arr.length} veces · `:""}${esc(label(QCHAN,x.question.channel))} · ${esc(fmtDT(x.question.date))} · ${esc(label(IDEA_ST,x.status))}</div></div>${evChip("ok")}</div>`}).join("")}</div>`:`<p class="src">Todavía no hay preguntas registradas.</p>`}</section>`}
+function bindQuestions(main){const f=$("#q_form",main);if(!f)return;f.onsubmit=async e=>{e.preventDefault();const q=fv(f,"q");if(q.length<6){toast("Escribe la pregunta completa");return}
+  const p=catById(fv(f,"p"));const same=questions().filter(x=>normQ(x.question.text)===normQ(q)).length;
+  await saveDoc("ideabank",{id:uid(),hook:`Nos preguntaron: «${q}»`,objective:"educar",audience:fv(f,"aud"),format:"reel",productId:p?p.id:"",topic:q,script:"",shots:"",cta:"",
+    why:`Pregunta real de ${label(AUDS,fv(f,"aud"))} por ${label(QCHAN,fv(f,"ch"))}${same?` (ya registrada ${same} vez/veces antes)`:""}.`,
+    evidence:`Pregunta registrada el ${fv(f,"d")} (${label(QCHAN,fv(f,"ch"))}).`,missing:"La respuesta debe salir de la ficha del producto o de tu experiencia; no inventes medidas ni cantidades.",
+    question:{text:q,channel:fv(f,"ch"),date:fv(f,"d"),audience:fv(f,"aud")},hookStructure:"cliente",evidenceLevel:"comprobado",refs:[],status:"nueva",priority:same?"alta":"media",source:"Pregunta real de cliente",createdAt:nowISO()});
+  toast(same?"Pregunta repetida: la idea queda con prioridad alta":"Pregunta guardada como idea");route()}}
+
+/* ---------- Repetir / mejorar / dejar de publicar (solo con datos reales de Metricool) ---------- */
+function contentVerdicts(sn){const cs=contentsOf(sn).filter(c=>c.reach>0);if(cs.length<6)return{cs,rows:[]};const baseR=med(cs.map(c=>c.reach)),baseI=med(cs.map(iRate));const rows=[];
+  const dims=[["Formato",c=>c.format],["Tema",themesOf],["Tipo de hook",c=>c.kind==="reel"?hookType(c):null],["Horario",c=>{const h=hourOf(c);const b=BUCKETS.find(([,a,z])=>h>=a&&h<z);return b?b[0]:null}]];
+  for(const[dim,fn]of dims)for(const g of groupStats(cs,fn)){if(g.key==="Sin clasificar"||g.key==="Sin texto")continue;const rR=baseR?g.reach/baseR:null,rI=baseI&&g.rate!=null?g.rate/baseI:null;
+    let v="mejorar";if(g.n<3)v="datos";else if(rR>=1.25&&(rI==null||rI>=0.9))v="repetir";else if(rR<=0.6&&(rI==null||rI<1))v="dejar";
+    rows.push({dim,key:g.key,n:g.n,reach:g.reach,rate:g.rate,rR,rI,v,ev:[...g.items].sort((a,b)=>b.reach-a.reach).slice(0,2).map(c=>evid(c))})}
+  return{cs,rows,baseR,baseI}}
+const VERD={repetir:["Repetir","s-terminado"],mejorar:["Mejorar","s-idea"],dejar:["Dejar de publicar (o replantear)","s-revision"],datos:["Faltan datos","s-borrador"]};
+function verdictsHTML(){const sn=latestSnap();const r=contentVerdicts(sn);
+  if(!r.rows.length)return`<section class="panel" id="vd_box" style="margin-top:18px"><h2>Qué repetir, mejorar o dejar</h2><p class="src">Hacen falta al menos 6 publicaciones con alcance en los datos de Metricool. Actualiza «Mis resultados».</p></section>`;
+  const order=["repetir","mejorar","dejar","datos"];
+  return`<section class="panel" id="vd_box" style="margin-top:18px"><div class="eyebrow">Con datos reales de Metricool · ${esc(fmtDT(sn.fetchedAt))} · ${r.cs.length} publicaciones</div><h2>Qué repetir, mejorar o dejar</h2>
+   <p class="src" style="max-width:75ch">Regla: <b>Repetir</b> si el grupo tiene 3 o más piezas con alcance mediano ≥ 1.25 veces el de tu cuenta (${nf(r.baseR)}) sin perder interacción. <b>Dejar o replantear</b> si queda en 0.6 veces o menos y con menos interacción. El resto, <b>Mejorar</b>. Con menos de 3 piezas: faltan datos (hipótesis). No se relaciona con ventas: Metricool no lo mide por publicación.</p>
+   ${order.map(v=>{const rs=r.rows.filter(x=>x.v===v);if(!rs.length)return"";return`<h3 style="margin-top:12px"><span class="chip ${VERD[v][1]}">${VERD[v][0]}</span></h3><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Grupo</th><th>Piezas</th><th>Alcance mediano</th><th>vs. tu cuenta</th><th>Interacción</th><th>Evidencia</th></tr></thead><tbody>
+    ${rs.sort((a,b)=>(b.rR||0)-(a.rR||0)).map(x=>`<tr><td><b>${esc(x.dim)}:</b> ${esc(x.key)}</td><td class="n">${x.n}</td><td class="n">${nf(x.reach)}</td><td class="n">${x.rR!=null?nf(x.rR)+"×":"—"}</td><td class="n">${pct(x.rate)}</td><td>${x.ev.map(e=>`${linkA(e.url,"ver")}`).join(" · ")} ${evChip(x.n>=3?"ok":"hip")}</td></tr>`).join("")}</tbody></table></div>`}).join("")}</section>`}
+
+/* ---------- Competencia: patrones de hooks con evidencia (sin copiar textos) ---------- */
+function compHookPatterns(){const rows=[];
+  for(const c of S.competitors){const items=(c.metricool&&c.metricool.items)||[];const m=med(items.map(p=>p.interactions||0));
+    items.forEach(p=>rows.push({acct:"@"+c.handle,fam:hookType({caption:p.caption}),url:p.url,date:p.date,kind:p.kind,mult:m?(p.interactions||0)/m:null,lvl:"ok",src:`Metricool · ${fmtDT(c.metricool.fetchedAt)}`}));
+    (c.observations||[]).filter(o=>o.hook).forEach(o=>rows.push({acct:"@"+c.handle,fam:hookType({caption:o.hook}),url:o.url,date:o.date,kind:o.format,mult:null,lvl:o.metrics?"pub":"hip",src:o.metrics?`${o.metricsSource||"Observación"} · ${fmtDT(o.date)}`:"Observación sin métricas"}))}
+  const g={};rows.forEach(r=>{if(r.fam==="Sin texto")return;(g[r.fam]=g[r.fam]||[]).push(r)});
+  return Object.entries(g).map(([fam,rs])=>{const ms=rs.map(r=>r.mult).filter(x=>x!=null);const accts=[...new Set(rs.map(r=>r.acct))];
+    return{fam,n:rs.length,accts,medMult:ms.length?med(ms):null,lvl:ms.length>=3&&accts.length>=2?"ok":rs.some(r=>r.lvl!=="hip")?"pub":"hip",ex:[...rs].sort((a,b)=>(b.mult||0)-(a.mult||0)).slice(0,3)}}).sort((a,b)=>(b.medMult||0)-(a.medMult||0)||b.n-a.n)}
+function compPatternsHTML(){const ps=compHookPatterns();const fresh=S.competitors.filter(c=>c.metricool).map(c=>c.metricool.fetchedAt).sort().pop();
+  return`<section class="panel" id="cp_pat" style="margin-top:16px"><div class="eyebrow">Investigación de competencia · ${fresh?`datos de Metricool del ${esc(fmtDT(fresh))}`:"sin datos de Metricool"}</div><h2>Patrones de hooks de la competencia</h2>
+   <p class="src" style="max-width:75ch">Se agrupan por <b>tipo de arranque</b>, no por texto: sirven para entender qué mecánica funciona, nunca para copiar. «Comprobado» = 3 o más piezas medidas por Metricool en 2 o más cuentas (múltiplo = interacciones ÷ mediana de esa cuenta). «Dato público anotado» = cifra vista y registrada a mano con su fuente. Lo demás es hipótesis.</p>
+   ${ps.length?`<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tipo de hook</th><th>Piezas</th><th>Cuentas</th><th>Múltiplo mediano</th><th>Nivel</th><th>Referencias</th><th></th></tr></thead><tbody>
+    ${ps.map(p=>`<tr><td><b>${esc(p.fam)}</b></td><td class="n">${p.n}</td><td>${esc(p.accts.join(", "))}</td><td class="n">${p.medMult!=null?nf(p.medMult)+"×":"—"}</td><td>${evChip(p.lvl)}</td>
+     <td>${p.ex.map(r=>`${linkA(r.url,r.acct+" · "+fmtDT(r.date))}`).join("<br>")}</td><td><button type="button" data-cpidea="${esc(p.fam)}">Idea para Balloon Store</button></td></tr>`).join("")}</tbody></table></div>`
+    :`<p class="src">Sin datos todavía. Pulsa «Importar desde Metricool» (requiere competidores configurados en Metricool) o registra observaciones con su enlace, fecha y hook.</p>`}</section>`}
+function bindCompPatterns(main){$$("[data-cpidea]",main).forEach(b=>b.onclick=()=>{const p=compHookPatterns().find(x=>x.fam===b.dataset.cpidea);if(!p)return;
+  const st=HOOK_STRUCT.filter(h=>h.fam===p.fam).map(h=>h.name).join(", ");
+  ideaForm(null,{hook:"",topic:"",format:"reel",refs:p.ex.map(r=>({kind:"competencia",label:`${r.acct} · ${fmtDT(r.date)}`,url:r.url})),
+    why:`Patrón de la competencia: arranque tipo «${p.fam}»${st?` (estructuras del banco: ${st})`:""}. Escribe un hook propio con un producto real.`,
+    evidence:p.medMult!=null?`${p.n} piezas de ${p.accts.join(", ")}; múltiplo mediano ${nf(p.medMult)}× sobre la mediana de cada cuenta (Metricool).`:`${p.n} referencia(s) anotadas.`,
+    missing:p.lvl==="ok"?"No comprobado todavía con tu propia cuenta.":"Hipótesis: el patrón no tiene métricas suficientes.",evidenceLevel:p.lvl==="ok"?"comprobado":"hipotesis"})})}
+
+/* ---------- Integración en las pantallas existentes (no se duplican funciones) ---------- */
+{const prevBanco=VIEWS.banco;VIEWS.banco=main=>{prevBanco(main);main.insertAdjacentHTML("beforeend",questionsHTML()+hookStructHTML());bindQuestions(main);bindHookStruct(main);
+  $$(".icard",main).forEach(card=>{const b=$("[data-bed]",card);const x=b&&S.ideabank.find(i=>i.id===b.dataset.bed);if(x&&x.evidenceLevel){const row=$(".row",card);if(row)row.insertAdjacentHTML("beforeend",evChip(x.evidenceLevel==="comprobado"?"ok":"hip"))}})}}
+{const prevDx=VIEWS.diagnostico;VIEWS.diagnostico=main=>{prevDx(main);main.insertAdjacentHTML("beforeend",verdictsHTML())}}
+{const prevCp=VIEWS.competencia;VIEWS.competencia=main=>{prevCp(main);main.insertAdjacentHTML("beforeend",compPatternsHTML());bindCompPatterns(main)}}
 
 /* ================= Boot ================= */
 (async()=>{

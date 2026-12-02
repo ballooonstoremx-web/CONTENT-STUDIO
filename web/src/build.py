@@ -53,7 +53,7 @@ rep('''        <a href="#calendario" data-r="calendario">Calendario</a></span>''
 rep('''        <a href="#reel" data-r="reel">Reel</a>''', '''        <a href="#reel" data-r="reel">Reel</a>
         <a href="#video" data-r="video" title="Vista previa, recortes, subtítulos, portada, versiones y exportación">Editor de Reel</a>''')
 rep('`<button id="newR">Nuevo Reel</button>`', '`<a class="btn primary" href="#video">Vista previa y video</a><button id="newR">Nuevo Reel</button>`')
-code = "\n".join(open(D + f'intel{i}.js', encoding='utf-8').read() for i in [*range(1, 11), 12, 13, 14])
+code = "\n".join(open(D + f'intel{i}.js', encoding='utf-8').read() for i in [*range(1, 11), 12, 13, 14, 15])
 rep('/* ================= Boot ================= */', code + '\n/* ================= Boot ================= */')
 rep('  route();\n})();\n</script>', '  route();$("#qsave").onclick=()=>quickSaveDlg();\n})();\n</script>')
 

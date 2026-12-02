@@ -13,10 +13,15 @@ const addDays=(day,n)=>{const x=new Date(day+"T12:00");x.setDate(x.getDate()+n);
 function goHash(h){if(location.hash===h)route();else location.hash=h}
 
 /* Estado para el teléfono: borrador → por aprobar → aprobado → programado → publicado */
-const M_ST={borrador:["Borrador","s-borrador"],revision:["Por aprobar","s-revision"],aprobado:["Aprobado","s-terminado"],programado:["Programado","m-prog"],publicado:["Publicado","m-pub"]};
+const M_ST={borrador:["Borrador","s-borrador"],revision:["Por aprobar","s-revision"],aprobado:["Aprobado","s-terminado"],pendiente:["Pendiente de envío","m-pend"],programado:["Programado","m-prog"],publicado:["Publicado","m-pub"],error:["Error de envío","m-err"]};
+/* Una autorización guardada todavía NO está programada: es «Pendiente de envío» hasta que Metricool confirma. */
 function mState(it){if(pubUrlOf(it))return"publicado";
-  if(it.publishRequest&&it.publishRequest.status==="pendiente"&&publishRequestValid(it))return"programado";
-  const p=it.publicacion;if(p&&typeof p==="object"&&Object.values(p).some(x=>x&&typeof x==="object"&&/program/i.test(String(x.estado||""))))return"programado";
+  const p=it.publicacion;const vals=p&&typeof p==="object"?Object.values(p).filter(x=>x&&typeof x==="object"):[];
+  if(vals.some(x=>/^publicad/i.test(String(x.estado||""))&&x.enlace))return"publicado";
+  const pr=it.publishRequest;if(pr&&pr.status==="error")return"error";
+  if(pr&&pr.status==="enviando")return"pendiente";
+  if((pr&&pr.status==="hecho")||vals.some(x=>/^programad/i.test(String(x.estado||""))))return"programado";
+  if(pr&&pr.status==="pendiente"&&publishRequestValid(it))return"pendiente";
   if(it.approval||it.status==="terminado")return"aprobado";
   return it.status==="revision"?"revision":"borrador"}
 /* Día y hora de una pieza: autorización de la dueña > publicación real > fecha del calendario > horario sugerido */
@@ -40,8 +45,8 @@ const mEmpty=t=>`<p class="m-empty">${t}</p>`;
 /* ---------- Inicio ---------- */
 VIEWS.inicio=main=>{const today=ymdL(new Date());const its=S.items.filter(i=>!i.example);
   const hoy=its.filter(i=>{const w=mWhen(i);return w&&w.day===today}).sort(mSort);
-  const porAprobar=its.filter(i=>mState(i)==="revision").sort(mSort);
-  const prox=its.filter(i=>{const w=mWhen(i);return w&&w.day>today&&["aprobado","programado","revision"].includes(mState(i))}).sort(mSort);
+  const porAprobar=its.filter(i=>["revision","error"].includes(mState(i))).sort(mSort);
+  const prox=its.filter(i=>{const w=mWhen(i);return w&&w.day>today&&["aprobado","pendiente","programado","revision"].includes(mState(i))}).sort(mSort);
   const prog=its.filter(i=>mState(i)==="programado");
   main.innerHTML=`<div class="m-hello"><div class="eyebrow">${esc(dayLong(today))}</div><h1>Hoy</h1></div>
   <div class="m-kpis"><button type="button" class="m-kpi" data-go="#m_hoy"><b>${hoy.length}</b><span>Para hoy</span></button><button type="button" class="m-kpi${porAprobar.length?" hot":""}" data-go="#m_apr"><b>${porAprobar.length}</b><span>Por aprobar</span></button><button type="button" class="m-kpi" data-go="#m_prox"><b>${prog.length}</b><span>Programados</span></button></div>
@@ -55,7 +60,7 @@ VIEWS.inicio=main=>{const today=ymdL(new Date());const its=S.items.filter(i=>!i.
 
 /* ---------- Reels: por revisar, aprobados y publicados ---------- */
 VIEWS.reels=main=>{const all=S.items.filter(i=>i.type==="reel"&&!i.example&&!i.noPublicar);
-  const groups={revisar:all.filter(i=>["borrador","revision"].includes(mState(i))),aprobados:all.filter(i=>["aprobado","programado"].includes(mState(i))),publicados:all.filter(i=>mState(i)==="publicado")};
+  const groups={revisar:all.filter(i=>["borrador","revision","error"].includes(mState(i))),aprobados:all.filter(i=>["aprobado","pendiente","programado"].includes(mState(i))),publicados:all.filter(i=>mState(i)==="publicado")};
   const tab=groups[S.mReelTab]?S.mReelTab:"revisar";const list=groups[tab].sort((a,b)=>String(b.updatedAt||"").localeCompare(String(a.updatedAt||"")));
   const reps=cmpReports();
   main.innerHTML=`<div class="m-hello"><div class="eyebrow">Mira el video completo antes de aprobar</div><h1>Reels</h1></div>

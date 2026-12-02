@@ -53,6 +53,7 @@ async function repAddFiles(files,r){let n=0;
   for(let f of files){const heic=/\.(heic|heif)$/i.test(f.name||"");if(!/^image\//.test(f.type||"")&&!heic){toast(`${f.name}: no es una imagen`);continue}
     if(!f.type&&heic)f=new File([f],f.name,{type:"image/heic",lastModified:f.lastModified});/* mismo contenido: solo se nombra el tipo */
     if(r.files.length>=REP_MAX){toast(`Instagram admite hasta ${REP_MAX} fotos por carrusel`);break}
+    if(f.size>20*1024*1024)toast(`${f.name} pesa más de 20 MB: quedará solo en este navegador y no se podrá programar`);
     const sha=await sha256Hex(f).catch(()=>"");const dup=sha&&S.media.find(m=>m.sha256===sha);
     if(dup){if(!r.files.includes(dup.id))r.files.push(dup.id);repPrefillRights(r);toast(`${f.name} ya estaba en la Biblioteca: se reutiliza`);n++;continue}
     let w=0,h=0;try{const bm=await createImageBitmap(f);w=bm.width;h=bm.height;if(bm.close)bm.close()}catch(e){}
@@ -68,7 +69,9 @@ const libImages=()=>S.media.filter(m=>/^image\//.test(m.mime||"")&&!(m.tags||[])
 function repPickLibrary(r,done){const list=libImages();if(!list.length){toast("La Biblioteca todavía no tiene fotos");return}const sel=[];
   const f=dlgOpen("Elegir de la Biblioteca",`<p class="src">Toca las fotos en el orden en que quieres agregarlas. No se vuelven a subir: se usa el mismo archivo.</p>
    <div class="rep-lib">${list.slice(0,120).map(m=>`<label class="rep-libit"><input type="checkbox" value="${esc(m.id)}" ${r.files.includes(m.id)?"disabled":""}><img data-libimg="${esc(m.id)}" alt=""><span class="rep-libn" aria-hidden="true"></span><small>${esc(m.name||"")}${(m.rights&&m.rights.holder)?" · "+esc(m.rights.holder):""}${r.files.includes(m.id)?" · ya elegida":""}</small></label>`).join("")}</div>`,
-   async()=>{const room=REP_MAX-r.files.length;if(sel.length>room)toast(`Solo caben ${room} foto(s) más`);sel.slice(0,room).forEach(id=>{if(!r.files.includes(id))r.files.push(id)});repPrefillRights(r);done()},{saveLabel:"Agregar fotos",wide:true});
+   async()=>{const room=REP_MAX-r.files.length;if(sel.length>room)toast(`Solo caben ${room} foto(s) más`);const pick=sel.slice(0,room);
+    /* Fotos subidas antes desde Biblioteca: se registran su huella SHA-256 y medidas (el archivo no se toca) */
+    for(const id of pick)await ensureMediaMeta(mediaById(id)).catch(()=>{});pick.forEach(id=>{if(!r.files.includes(id))r.files.push(id)});repPrefillRights(r);done()},{saveLabel:"Agregar fotos",wide:true});
   $$("[data-libimg]",f).forEach(img=>{const m=mediaById(img.dataset.libimg);if(m)Store.url(m.ref).then(u=>{if(u)img.src=u}).catch(()=>{})});
   $$(".rep-libit input",f).forEach(c=>c.onchange=()=>{const i=sel.indexOf(c.value);if(c.checked&&i<0)sel.push(c.value);if(!c.checked&&i>=0)sel.splice(i,1);
     $$(".rep-libit",f).forEach(l=>{const v=$("input",l).value;const k=sel.indexOf(v);$(".rep-libn",l).textContent=k<0?"":String(k+1)})})}
@@ -176,6 +179,8 @@ function effMediaFor(it,net){return(it.originalMedia||[]).map((id,i)=>{const m=m
   const fmtBad=!fmtOkFor(net,m),ratioBad=net==="instagram"&&i===0&&igRatioBad(m);if(!fmtBad&&!ratioBad)return m;
   const c=(it.pubCopies||{})[id];const cm=c&&c.approved&&c.derivedSha===m.sha256&&mediaById(c.mediaId);if(cm&&(!ratioBad||c.fit!=="none"))return cm;return m}).filter(Boolean)}
 function netBlockers(it,net){const out=[];const ms=effMediaFor(it,net);const L=NET_L[net]||net;
+  ms.forEach((m,i)=>{if(m.ref&&(m.ref.localOnly||(m.ref.kind==="idb"&&Store.mode==="cloud")))out.push(`Foto ${i+1} (${m.name}): pesa más de 20 MB y quedó guardada solo en el navegador donde la subiste; no se puede programar ni verse en tus otros equipos. Súbela en un tamaño menor.`);
+    if(!m.sha256)out.push(`Foto ${i+1} (${m.name}): falta su huella de verificación. Vuelve a elegirla en la publicación.`)});
   ms.forEach((m,i)=>{if(!fmtOkFor(net,m))out.push(`Foto ${i+1} (${fmtName(m)}): ${L} necesita ${net==="instagram"?"JPG":"JPG o PNG"}. Prepara una copia compatible y apruébala, o quita ${L}.`)});
   if(net==="instagram"&&ms[0]&&igRatioBad(ms[0]))out.push(`La primera foto (${ms[0].w}×${ms[0].h}) está fuera de la proporción que acepta Instagram (de 4:5 a 1.91:1): Instagram la rechazaría. Prepara una copia ajustada y apruébala, o pon primero otra foto.`);
   return out}
@@ -297,30 +302,71 @@ function repAuthorize(it){if(!it.approval||contentRev(it)!==it.approval.rev){toa
   it.publishRequest={mode:"schedule",at:it.pubAt,networks:nets,captions,files,coverId:it.coverMediaId,mediaId:it.finalMediaId||"",rev:it.approval.rev,approvedBy:"owner",status:"pendiente",requestedAt:nowISO(),tz:"America/Mexico_City"};
   logIt(it,`Programación autorizada por la dueña: ${nets.map(n=>NET_L[n]).join(" y ")} · ${String(it.pubAt).replace("T"," ")} · versión ${it.approval.rev}`);return true}
 const dayISO=(s,d)=>{const x=new Date(String(s).slice(0,10)+"T12:00:00");x.setDate(x.getDate()+d);return x.toISOString().slice(0,10)};
+/* Clave única de envío: misma versión, fecha, redes, textos y archivos ⇒ misma clave. Impide programar dos veces lo mismo. */
+function metricoolSendKey(it){const p=it.publishRequest||{};return hashStr(stableStr({rev:p.rev,at:p.at,networks:p.networks,captions:p.captions,files:p.files}))}
+/* Ruta en el bucket privado: minúsculas y extensión real (jpg o png) */
+const mcPath=(it,m)=>`programar/${String(it.publishRequest.at).slice(0,10)}/${String(it.id).toLowerCase().replace(/[^a-z0-9-]/g,"-")}/${String(m.id).toLowerCase().replace(/[^a-z0-9-]/g,"-")}.${isPng(m)?"png":"jpg"}`;
+const mcSameDT=(f,when)=>String((f.publicationDate||{}).dateTime||"").slice(0,16)===when;
+const mcList=r=>{const d=(r&&r.data)||r;return Array.isArray(d)?d:[]};
+/* Una publicación igual ya programada (mismo texto, fecha y redes): se adopta en vez de crear otra */
+function metricoolFindTwin(list,p){const when=String(p.info.publicationDate.dateTime).slice(0,16);const nets=p.info.providers.map(x=>x.network);
+  return list.find(f=>f&&!f.draft&&mcSameDT(f,when)&&f.text===p.info.text&&nets.every(n=>(f.providers||[]).some(x=>x.network===n)))||null}
+/* Verificación después de enviar. Función pura: la usan la página y el procesador de Claude Code. */
+function metricoolVerify(created,list,when){for(const c of created){const f=list.find(x=>String(x.id)===String(c.id)||(c.uuid&&x.uuid===c.uuid));const media=(f&&f.media)||[];
+    c.checks={encontrada:!!f,fecha:!!f&&mcSameDT(f,when),redes:!!f&&c.networks.every(n=>(f.providers||[]).some(x=>x.network===n)),texto:!!f&&f.text===c.text,
+      fotos:!!f&&media.length===c.n&&media.every(u=>u&&!(c.temp||[]).includes(u)),noBorrador:!!f&&!f.draft};
+    c.verified=Object.values(c.checks).every(Boolean);delete c.temp}
+  return created.length>0&&created.every(c=>c.verified)}
+const MC_CHECK_L={encontrada:"no aparece en Metricool",fecha:"otra fecha u hora",redes:"faltan redes",texto:"el texto no coincide",fotos:"faltan fotos o siguen en el enlace temporal",noBorrador:"quedó como borrador"};
+async function mcSave(it,patch,msg){it.publishRequest={...it.publishRequest,...patch};if(msg)logIt(it,msg);await touch(it,true)}
+function mcFinish(it,created,okAll,deps){const pub={...(it.publicacion||{})};
+  for(const c of created)for(const n of c.networks)pub[n]={estado:okAll?"programado":"no confirmado",metricoolId:c.id,metricoolUuid:c.uuid||"",plannerUrl:c.plannerUrl||"",verificado:c.verified};
+  pub.programadoEn=nowISO();if(deps.simulado)pub.simulado=true;it.publicacion=pub;
+  const bad=created.filter(c=>!c.verified).map(c=>c.networks.map(n=>NET_L[n]).join(" y ")+": "+Object.entries(c.checks||{}).filter(([,v])=>!v).map(([k])=>MC_CHECK_L[k]||k).join(", "));
+  it.publishRequest={...it.publishRequest,status:okAll?"hecho":"error",metricool:created,doneAt:nowISO(),error:okAll?"":"Metricool no confirmó todo · "+bad.join(" · ")};
+  logIt(it,okAll?`${deps.simulado?"[SIMULACIÓN] ":""}Programado en Metricool y verificado (${created.map(c=>c.id+(c.existing?" ya existía":"")).join(", ")})`:`${deps.simulado?"[SIMULACIÓN] ":""}Enviado a Metricool pero NO confirmado: ${bad.join(" · ")}`)}
+function mcRange(pr,brand){return{brandId:String(brand.id),fromDate:dayISO(pr.at,-1)+"T00:00:00",toDate:dayISO(pr.at,1)+"T23:59:59",timezone:brand.tz||pr.tz||"America/Mexico_City"}}
 async function metricoolSchedule(it,deps){
   if(!deps)throw new Error("El envío a Metricool no está activado.");
+  const st0=(it.publishRequest||{}).status;
+  if(st0==="hecho")throw new Error("Esta publicación ya está programada en Metricool: no se vuelve a enviar.");
+  if(st0==="enviando"||st0==="error")throw new Error("Hubo un envío que no terminó: usa «Comprobar en Metricool» antes de reintentar.");
   if(!publishRequestValid(it))throw new Error("No hay una autorización válida para esta versión.");
-  const pr=it.publishRequest;const pre=(await metricoolPreflight(it)).filter(c=>!/Envío a Metricool activado/.test(c.t));const bad=pre.filter(c=>!c.ok);if(bad.length)throw new Error(bad.map(c=>c.t).join(" · "));
+  const pr=it.publishRequest;const key=metricoolSendKey(it);
+  const twin=S.items.find(x=>x.id!==it.id&&x.publishRequest&&x.publishRequest.sendKey===key&&["enviando","hecho"].includes(x.publishRequest.status));
+  if(twin)throw new Error(`Ya se envió una publicación idéntica («${twin.title}»): no se duplica.`);
+  const pre=(await metricoolPreflight(it)).filter(c=>!/Envío a Metricool activado/.test(c.t));const bad=pre.filter(c=>!c.ok);if(bad.length)throw new Error(bad.map(c=>c.t).join(" · "));
   for(const n of pr.networks){const now=effMediaFor(it,n).map(m=>m.id).join(",");if(now!==(pr.files[n]||[]).map(f=>f.id).join(","))throw new Error(`Los archivos de ${NET_L[n]} no coinciden con lo autorizado.`)}
-  const files=[...new Map(pr.networks.flatMap(n=>effMediaFor(it,n)).map(m=>[m.id,m])).values()];const urls={};
-  for(const m of files){const blob=await Store.getBlob(m.ref);const sha=await sha256Hex(blob);if(sha!==m.sha256)throw new Error(`La foto ${m.name} cambió: no se envía.`);
-    urls[m.id]=await deps.upload(blob,{path:`programar/${String(it.pubAt).slice(0,10)}/${it.id}/${m.id}.jpg`,sha256:sha,mime:m.mime})}
-  const brand=await deps.brand();const payloads=metricoolPayloads(it,{brandId:brand.id,mediaUrls:urls});const created=[];
-  for(const p of payloads){if(p.info.draft||!p.info.autoPublish)throw new Error("Error interno: el envío real no puede ser borrador.");
-    const r=await deps.call("createScheduledPost",{blogId:p.blogId,date:p.date,info:JSON.stringify(p.info)});const d=(r&&r.data)||r||{};
-    created.push({id:d.id,uuid:d.uuid||"",plannerUrl:d.plannerUrl||"",networks:p.info.providers.map(x=>x.network),text:p.info.text,n:p.info.media.length,temp:p.info.media})}
-  const res=await deps.call("getScheduledPosts",{brandId:String(brand.id),fromDate:dayISO(it.pubAt,-1)+"T00:00:00",toDate:dayISO(it.pubAt,1)+"T23:59:59",timezone:brand.tz||"America/Mexico_City"});
-  const list=(res&&res.data)||res||[];const when=String(it.pubAt).slice(0,16);
-  for(const c of created){const f=list.find(x=>String(x.id)===String(c.id));const media=(f&&f.media)||[];
-    c.checks={encontrada:!!f,fecha:!!f&&String((f.publicationDate||{}).dateTime||"").slice(0,16)===when,redes:!!f&&c.networks.every(n=>(f.providers||[]).some(x=>x.network===n)),
-      texto:!!f&&f.text===c.text,fotos:media.length===c.n&&media.every(u=>u&&!c.temp.includes(u)),noBorrador:!!f&&!f.draft};
-    c.verified=Object.values(c.checks).every(Boolean);delete c.temp}
-  const okAll=created.length>0&&created.every(c=>c.verified);const pub={...(it.publicacion||{})};
-  for(const c of created)for(const n of c.networks)pub[n]={estado:okAll?"programado":"no confirmado",metricoolId:c.id,plannerUrl:c.plannerUrl,verificado:c.verified};
-  pub.programadoEn=nowISO();if(deps.simulado)pub.simulado=true;it.publicacion=pub;
-  it.publishRequest={...pr,status:okAll?"hecho":"error",metricool:created,doneAt:nowISO()};
-  logIt(it,okAll?`${deps.simulado?"[SIMULACIÓN] ":""}Programado en Metricool y verificado (${created.map(c=>c.id).join(", ")})`:`${deps.simulado?"[SIMULACIÓN] ":""}Enviado a Metricool pero NO confirmado: revisa en Metricool`);
-  await touch(it,true);return{ok:okAll,created}}
+  /* Bloqueo guardado ANTES de subir o crear: si la página se cierra a medio envío, no se vuelve a enviar a ciegas */
+  await mcSave(it,{status:"enviando",sendKey:key,sendStartedAt:nowISO(),error:""},"Envío a Metricool iniciado");
+  try{const files=[...new Map(pr.networks.flatMap(n=>effMediaFor(it,n)).map(m=>[m.id,m])).values()];const urls={};
+    for(const m of files){const blob=await Store.getBlob(m.ref);const sha=await sha256Hex(blob);if(sha!==m.sha256)throw new Error(`La foto ${m.name} cambió: no se envía.`);
+      urls[m.id]=await deps.upload(blob,{path:mcPath(it,m),sha256:sha,mime:m.mime})}
+    const brand=await deps.brand();const payloads=metricoolPayloads(it,{brandId:brand.id,mediaUrls:urls});const range=mcRange(pr,brand);
+    const before=mcList(await deps.call("getScheduledPosts",range));const created=[];
+    for(const p of payloads){if(p.info.draft||!p.info.autoPublish)throw new Error("Error interno: el envío real no puede ser borrador.");
+      const base={networks:p.info.providers.map(x=>x.network),text:p.info.text,n:p.info.media.length,temp:p.info.media};const ex=metricoolFindTwin(before,p);
+      if(ex){created.push({...base,id:ex.id,uuid:ex.uuid||"",plannerUrl:ex.plannerUrl||"",existing:true});continue}
+      const r=await deps.call("createScheduledPost",{blogId:p.blogId,date:p.date,info:JSON.stringify(p.info)});const d=(r&&r.data)||r||{};
+      created.push({...base,id:d.id,uuid:d.uuid||"",plannerUrl:d.plannerUrl||""})}
+    const list=mcList(await deps.call("getScheduledPosts",range));const okAll=metricoolVerify(created,list,String(pr.at).slice(0,16));
+    mcFinish(it,created,okAll,deps);await touch(it,true);return{ok:okAll,created}}
+  catch(e){await mcSave(it,{status:"error",error:String((e&&e.message)||e),failedAt:nowISO()},"Envío a Metricool con error: "+((e&&e.message)||e));throw e}}
+/* Comprobar en Metricool tras un envío interrumpido o con error: adopta lo que ya existe; si no existe nada, permite reintentar. Nunca crea. */
+async function metricoolReconcile(it,deps){if(!deps)throw new Error("La conexión con Metricool no está activada.");const pr=it.publishRequest;
+  if(!pr||!["enviando","error"].includes(pr.status))throw new Error("No hay un envío por comprobar.");
+  const brand=await deps.brand();const payloads=metricoolPayloads(it,{brandId:brand.id});const list=mcList(await deps.call("getScheduledPosts",mcRange(pr,brand)));const created=[];
+  for(const p of payloads){const ex=metricoolFindTwin(list,p);if(ex)created.push({networks:p.info.providers.map(x=>x.network),text:p.info.text,n:p.info.media.length,id:ex.id,uuid:ex.uuid||"",plannerUrl:ex.plannerUrl||"",existing:true})}
+  if(!created.length){await mcSave(it,{status:"pendiente",error:"",checkedAt:nowISO(),note:"Metricool no tenía esta publicación: se puede reintentar"},"Comprobado en Metricool: no estaba programada; se puede volver a enviar");return{ok:false,found:0,expected:payloads.length}}
+  if(created.length<payloads.length){await mcSave(it,{status:"error",error:`Metricool tiene ${created.length} de ${payloads.length} publicaciones: revisa en Metricool antes de hacer nada`,checkedAt:nowISO()},"Comprobado en Metricool: envío incompleto");return{ok:false,found:created.length,expected:payloads.length}}
+  const okAll=metricoolVerify(created,list,String(pr.at).slice(0,16));mcFinish(it,created,okAll,deps);await touch(it,true);return{ok:okAll,found:created.length,expected:payloads.length}}
+/* ¿Ya se publicó? Se busca en la analítica de Metricool ya guardada (lectura), por fecha cercana y el mismo inicio de texto. Nunca se marca sin enlace. */
+function metricoolMatchPublished(it){const pr=it.publishRequest;if(!pr||pr.status!=="hecho"||!pr.at||new Date(pr.at)>new Date())return[];const t0=new Date(pr.at).getTime();const out=[];
+  const head=s=>String(s||"").replace(/\s+/g," ").trim().slice(0,60).toLowerCase();
+  for(const[net,snap]of[["instagram",typeof latestSnap==="function"?latestSnap():null],["facebook",typeof latestFB==="function"?latestFB():null]]){if(!(pr.networks||[]).includes(net)||!snap)continue;
+    const want=head((pr.captions||{})[net]);const c=[...(snap.posts||[]),...(snap.reels||[])].find(x=>x.url&&Math.abs(new Date(String(x.date).length>10?x.date:x.date+"T12:00").getTime()-t0)<36e5*3&&want&&head(x.caption)===want);
+    if(c)out.push({net,url:c.url,date:c.date,fuente:snap.source+" · "+fmtDT(snap.fetchedAt)})}
+  return out}
 /* --- Recorte de Instagram: se muestra y la dueña decide; los archivos nunca se recortan en Content HQ --- */
 function repCropHTML(it){const nets=(it.pubNetworks||[]).filter(n=>NET_L[n]);const rows=[];
   (it.originalMedia||[]).forEach((id,i)=>{const m=mediaById(id);if(!m)return;const fmtNets=nets.filter(n=>!fmtOkFor(n,m));const ratio=nets.includes("instagram")&&i===0&&igRatioBad(m);if(!fmtNets.length&&!ratio)return;
@@ -339,10 +385,14 @@ function repCropHTML(it){const nets=(it.pubNetworks||[]).filter(n=>NET_L[n]);con
 /* --- Pantalla de la publicación: vista previa, descripción, redes, fecha y aprobación --- */
 function repMcHTML(it){const deps=metricoolDeps();const pr=it.publishRequest;const pub=it.publicacion||{};
   const sim=deps?`<span class="chip m-prog">SIMULACIÓN · no es Metricool real</span> `:"";
-  if(pr&&pr.status==="hecho"){const posts=pr.metricool||[];return`<div class="m-ok"><b>${pub.simulado?"[Simulación] ":""}Programado en Metricool y verificado</b>: ${esc(posts.map(c=>c.networks.map(n=>NET_L[n]).join(" y ")+" · id "+c.id).join(" — "))}. Las fotos ya están en Metricool.</div>`}
-  if(pr&&pr.status==="error")return`<p class="err">Se envió a Metricool pero no se pudo confirmar. Revisa el calendario de Metricool antes de reintentar.</p>`;
-  if(pr&&pr.status==="pendiente"&&publishRequestValid(it))return`<div class="m-ok"><b>Programación autorizada</b>: ${esc((pr.networks||[]).map(n=>NET_L[n]).join(" y "))} · ${esc(String(pr.at).replace("T"," "))}.</div>
-    ${sim}<button type="button" class="primary m-big" id="re_send" ${deps?"":"disabled"}>Enviar a Metricool</button>
+  if(pr&&pr.status==="hecho"){const posts=pr.metricool||[];const pubd=metricoolMatchPublished(it);
+    return`<div class="m-ok"><b>${pub.simulado?"[Simulación] ":""}Programado en Metricool y verificado</b>: ${esc(posts.map(c=>c.networks.map(n=>NET_L[n]).join(" y ")+" · id "+c.id+(c.existing?" (ya existía, no se duplicó)":"")).join(" — "))}. Las fotos ya están en Metricool.</div>
+     ${new Date(pr.at)<new Date()?(pubd.length?`<p class="src">La analítica de Metricool muestra ${pubd.map(x=>`${esc(NET_L[x.net])}: ${linkA(x.url,"publicación")}`).join(" · ")}.</p><button type="button" id="re_pubok">Registrar como publicada</button>`:`<p class="src">La hora ya pasó. Actualiza tus resultados de Metricool en «Mis resultados» para confirmar que se publicó; nada se marca como publicado sin su enlace.</p>`):""}`}
+  if(pr&&(pr.status==="enviando"||pr.status==="error"))return`<p class="err"><b>${pr.status==="enviando"?"El envío a Metricool no terminó.":"Error de envío."}</b> ${esc(pr.error||"")} No se reintenta solo: primero comprueba qué recibió Metricool.</p>
+    ${sim}<button type="button" class="primary m-big" id="re_recon" ${deps?"":"disabled"}>Comprobar en Metricool</button><button type="button" id="re_unauth">Cancelar autorización</button>
+    <p class="src">Si cancelas y Metricool ya la tenía programada, bórrala también en Metricool.</p>`;
+  if(pr&&pr.status==="pendiente"&&publishRequestValid(it))return`<div class="m-ok"><b>Programación autorizada · pendiente de envío</b>: ${esc((pr.networks||[]).map(n=>NET_L[n]).join(" y "))} · ${esc(String(pr.at).replace("T"," "))}.</div>
+    ${pr.note?`<p class="src">${esc(pr.note)}</p>`:""}${sim}<button type="button" class="primary m-big" id="re_send" ${deps?"":"disabled"}>Enviar a Metricool</button>
     ${deps?"":`<p class="src">El envío a Metricool todavía no está activado: falta tu autorización para conectarlo y la función segura de Supabase. Nada se envía.</p>`}<button type="button" id="re_unauth">Cancelar autorización</button>`;
   return`<p class="src">Para programarla, autoriza exactamente esta versión: fotos y su orden en cada red, descripción de cada red, redes y fecha y hora. Si cambias algo después, la autorización deja de valer.</p>
     <button type="button" class="primary m-big" id="re_auth">Autorizar programación</button>`}
@@ -350,7 +400,10 @@ function repApHTML(it){const iss=approvalIssues(it,{source:"republicar"});return
       ${repMcHTML(it)}<button type="button" id="re_unap">Quitar aprobación</button>`
      :`${iss.length?`<ul class="m-issues">${iss.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}<button type="button" class="primary m-big" id="re_ok" ${iss.length?"disabled":""}>Aprobar esta publicación</button>
       <p class="src">Apruebas exactamente: las ${it.originalMedia.length} fotos en este orden, la descripción de cada red, las redes y la fecha y hora.</p>`}`}
-function repEditor(main,it){const st=typeof mState==="function"?mState(it):"";const warn=igWarnings(it);const net=S.repNet==="facebook"&&(it.pubNetworks||[]).includes("facebook")?"facebook":"instagram";
+const META_CHK=new Set();/* solo en memoria: no se guarda en tus datos */
+function repEditor(main,it){if(!META_CHK.has(it.id)){META_CHK.add(it.id);const miss=(it.originalMedia||[]).map(mediaById).filter(m=>m&&(!m.sha256||!m.w));
+    if(miss.length)Promise.all(miss.map(m=>ensureMediaMeta(m).catch(()=>false))).then(r=>{if(r.some(Boolean)&&main.isConnected)route()})}
+  const st=typeof mState==="function"?mState(it):"";const warn=igWarnings(it);const net=S.repNet==="facebook"&&(it.pubNetworks||[]).includes("facebook")?"facebook":"instagram";
   const r=it.rights||{};
   const ownP=r.basis==="propio";
   main.innerHTML=head(esc(it.title),`${ownP?"Publicación con tus fotografías originales":"Republicación con permiso"}${it.credit?" · fotos de "+esc(it.credit):""}. Borrador hasta que lo apruebes. Solo se programa si tú lo autorizas.`,`<span id="re_st">${st?stChip(st):""}</span><a class="btn" href="#nueva" id="re_new">+ Nueva publicación</a><a class="btn" href="#calendario">Calendario</a>`)+
@@ -402,7 +455,12 @@ function repEditor(main,it){const st=typeof mState==="function"?mState(it):"";co
     const au=$("#re_auth",ap);if(au)au.onclick=async()=>{if(repAuthorize(it)){await touch(it,true);toast("Programación autorizada. Aún no se envía nada.")}route()};
     const ua=$("#re_unauth",ap);if(ua)ua.onclick=async()=>{const p={...it.publishRequest,status:"cancelado",cancelledAt:nowISO()};it.publishRequest=p;logIt(it,"Autorización de programación cancelada por la dueña");await touch(it,true);toast("Autorización cancelada");route()};
     const se=$("#re_send",ap);if(se)se.onclick=async()=>{se.disabled=true;se.innerHTML=`<span class="spin"></span>Enviando y verificando…`;
-      try{const r=await metricoolSchedule(it,metricoolDeps());toast(r.ok?"Programado en Metricool y verificado":"Enviado, pero no se pudo confirmar")}catch(e){toast(e.message||String(e))}route()}}
+      try{const r=await metricoolSchedule(it,metricoolDeps());toast(r.ok?"Programado en Metricool y verificado":"Enviado, pero no se pudo confirmar")}catch(e){toast(e.message||String(e))}route()};
+    const rc=$("#re_recon",ap);if(rc)rc.onclick=async()=>{rc.disabled=true;rc.innerHTML=`<span class="spin"></span>Comprobando…`;
+      try{const r=await metricoolReconcile(it,metricoolDeps());toast(r.ok?"Metricool la tiene programada: verificado":r.found===0?"Metricool no la tenía: puedes volver a enviarla":"Revisa en Metricool: no está completa")}catch(e){toast(e.message||String(e))}route()};
+    const po=$("#re_pubok",ap);if(po)po.onclick=async()=>{const m=metricoolMatchPublished(it);if(!m.length)return;const pub={...(it.publicacion||{})};
+      for(const x of m)pub[x.net]={...(pub[x.net]||{}),estado:"publicado",enlace:x.url,verificado:x.fuente};pub.publicadoEn=pub.publicadoEn||it.publishRequest.at;it.publicacion=pub;
+      logIt(it,"Publicada según la analítica de Metricool: "+m.map(x=>x.url).join(" · "));await touch(it,true);toast("Registrada como publicada");route()}}
   bindAp();
   const cropBind=()=>{const box=$("#re_crop_box",main);if(!box)return;box.innerHTML=repCropHTML(it);
     const fl=$("#re_full",box);if(fl)fl.onclick=()=>{S.repFull=!S.repFull;route()};

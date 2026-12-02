@@ -42,3 +42,31 @@ Este archivo guarda las decisiones de trabajo.
 - Aplicar una guía crea piezas nuevas en borrador. Nunca reemplaza ni aprueba piezas existentes.
 - Ajustar el estilo crea una versión nueva y conserva las anteriores.
 - Se usan solo productos y fotos reales, en modo completo (sin recortar ni deformar). Si falta una foto, la pieza queda incompleta.
+
+## Publicación segura y versión de Content HQ (1 dic 2026, decisión de la dueña)
+
+**Qué puede hacer Claude y qué requiere aprobación**
+
+- Claude puede investigar, generar ideas, editar videos, comparar versiones y preparar publicaciones de forma automática.
+- **Ninguna pieza nueva o modificada se publica sin la aprobación explícita de la dueña** de esa versión: video o imagen final, portada, caption de cada red, redes y fecha y hora.
+
+**Cómo funciona la aprobación**
+
+- Hay un solo sistema oficial de aprobación, compartido por la ficha, Comparar versiones y Publicar video.
+- La aprobación guarda la huella exacta de lo aprobado. Si la pieza cambia, la aprobación deja de valer y la pieza vuelve a revisión.
+- **Nunca cuentan como aprobación:**
+  - piezas con material pendiente;
+  - versiones marcadas «no publicar»;
+  - aprobaciones técnicas en modo de prueba.
+- «Publicar sin pedirme aprobación» queda deshabilitado. El procesador automático de publicación no se activa.
+
+**Versión de Content HQ**
+
+- Ninguna sesión publica una versión de Content HQ que no esté respaldada y verificada en Git.
+- La página se reconstruye desde `web/src`.
+- Las versiones publicadas fuera de Git se respaldan en ramas `claude/recovery-*`.
+
+**Motor de edición**
+
+- La fuente controlada es `engine/reels/`: una copia de `balloon-store-designer`, con su origen y SHA-256 en `engine/reels/PROVENANCE.json`.
+- El original no se modifica.

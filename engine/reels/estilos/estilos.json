@@ -1,0 +1,217 @@
+{
+  "_info": "Plantillas de edición de Reels de Balloon Store. Las usa auto_edit.py y el selector de estilos de Content HQ. Creadas el 30 nov 2026 a partir del video 'pila de 7 globos'. Las calificaciones son estimaciones, no métricas reales.",
+  "_reglas_comunes": [
+    "Nunca alterar los diseños de los globos: solo cortes, velocidad y zoom uniforme (máx. 1.17x).",
+    "Corrección de color mínima: balance de blancos y contraste ligeros.",
+    "Textos solo en la franja superior segura (desde 250 px) y verificados con check_overlap.py (≤ 2 % sobre el globo quieto).",
+    "Movimiento desde el primer segundo: el primer cambio de producto empieza antes de 1.5 s.",
+    "Loop: terminar con la reversa del primer cambio hasta que la mano sale del cuadro, para que el último cuadro sea igual al primero.",
+    "Exportar siempre una copia SIN MÚSICA para poder usar audio en tendencia en Instagram."
+  ],
+  "estilos": {
+    "viral_organico": {
+      "nombre": "Viral orgánico",
+      "basado_en": "A2",
+      "cuando_usarlo": "Videos donde se revelan varios productos uno tras otro (destapar, sacar de caja, cambiar globo). Objetivo: alcance y reproducciones completas.",
+      "hook_por_defecto": "Si amas decorar {tema}, espera a ver el último 🎄",
+      "texto_final": "¿Cuál es tu favorito? 👇",
+      "texto_previo_al_ultimo": "ahora sí… el último 👀",
+      "estilo_texto": {
+        "tipo": "native",
+        "style": "highlight",
+        "font": "poppins600",
+        "size": 56
+      },
+      "logo": false,
+      "hook_dur": 1.0,
+      "hook_zoom": [
+        1.0,
+        1.07
+      ],
+      "cambio": {
+        "dur": 1.0,
+        "curva": "ramp",
+        "potencia": 1.7,
+        "incluye_mano_entrando": true
+      },
+      "producto": {
+        "dur": 1.0,
+        "zoom": [
+          1.1,
+          1.05
+        ]
+      },
+      "ultimo_producto_dur": 3.0,
+      "loop": {
+        "dur": 1.0,
+        "curva": "ramp_out"
+      },
+      "audio": {
+        "musica": true,
+        "bpm": 120,
+        "natural_gain": 0.35,
+        "efectos": [
+          "foil",
+          "whoosh",
+          "sparkle_final"
+        ]
+      },
+      "duracion_objetivo": "múltiplo de 2 s (compases completos) para que la música cierre en loop"
+    },
+    "asmr": {
+      "nombre": "Satisfying / ASMR",
+      "basado_en": "A3",
+      "cuando_usarlo": "Cuando el sonido real del producto es interesante (aluminio, papel, cajas) y el movimiento es pausado. Objetivo: repeticiones y guardados.",
+      "hook_por_defecto": "🔊",
+      "texto_final": "",
+      "estilo_texto": {
+        "tipo": "native",
+        "style": "shadow",
+        "font": "poppins600",
+        "size": 64
+      },
+      "logo": false,
+      "hook_dur": 0.9,
+      "hook_zoom": [
+        1.0,
+        1.03
+      ],
+      "cambio": {
+        "dur": "real (1x)",
+        "curva": "linear",
+        "incluye_mano_entrando": true
+      },
+      "producto": {
+        "dur": 1.4,
+        "zoom": [
+          1.0,
+          1.045
+        ]
+      },
+      "ultimo_producto_dur": 2.2,
+      "loop": {
+        "dur": "real (1x)",
+        "curva": "linear"
+      },
+      "audio": {
+        "musica": false,
+        "natural_gain": 1.15,
+        "limpieza": "highpass 250 Hz + reducción de ruido + compuerta + realce",
+        "efectos": [
+          "foil suave",
+          "campanitas muy bajas"
+        ]
+      },
+      "duracion_objetivo": "20–24 s"
+    },
+    "pov": {
+      "nombre": "Tendencia POV",
+      "basado_en": "A4",
+      "cuando_usarlo": "Productos muy visuales; tono espontáneo y moderno. Objetivo: alcance entre no seguidores y compartidos.",
+      "hook_por_defecto": "pov: | encontraste los globos | más bonitos de {tema} ✨",
+      "texto_final": "¿cuál te llevas?",
+      "estilo_texto": {
+        "tipo": "native",
+        "style": "shadow",
+        "fonts": [
+          "poppins700",
+          "poppins700",
+          "pacifico"
+        ],
+        "sizes": [
+          54,
+          66,
+          66
+        ],
+        "degradado_superior": 0.42
+      },
+      "logo": false,
+      "hook_dur": 1.0,
+      "hook_zoom": [
+        1.0,
+        1.08
+      ],
+      "cambio": {
+        "dur": 0.5,
+        "curva": "ramp",
+        "potencia": 1.5,
+        "vibracion_mano": 0.004
+      },
+      "producto": {
+        "dur": 1.0,
+        "zoom": [
+          1.14,
+          1.06
+        ]
+      },
+      "ultimo_producto_dur": 3.0,
+      "loop": {
+        "dur": 1.0,
+        "curva": "ramp_out"
+      },
+      "audio": {
+        "musica": true,
+        "bpm": 120,
+        "natural_gain": 0.25,
+        "efectos": [
+          "whoosh",
+          "pop",
+          "sparkle_final"
+        ]
+      },
+      "duracion_objetivo": "12–15 s"
+    },
+    "ventas": {
+      "nombre": "Optimizado para ventas",
+      "basado_en": "A2 + cierre comercial de B",
+      "cuando_usarlo": "Cuando el objetivo es pedidos de decoradoras, tiendas y revendedores. Conserva el ritmo orgánico y cierra con marca y una sola acción clara.",
+      "hook_por_defecto": "Lo que más van a pedir tus clientas esta {tema} 🎄",
+      "texto_final": "¿Cuál surtes primero? 👇",
+      "texto_previo_al_ultimo": "",
+      "cierre": "Surte tu temporada de {tema}",
+      "subcierre": "Mayoreo y menudeo",
+      "cta": "Escríbenos por WhatsApp",
+      "estilo_texto": {
+        "tipo": "native",
+        "style": "highlight",
+        "font": "poppins600",
+        "size": 56
+      },
+      "logo": "solo en la tarjeta final",
+      "hook_dur": 1.0,
+      "hook_zoom": [
+        1.0,
+        1.07
+      ],
+      "cambio": {
+        "dur": 1.0,
+        "curva": "ramp",
+        "potencia": 1.7,
+        "incluye_mano_entrando": true
+      },
+      "producto": {
+        "dur": 1.0,
+        "zoom": [
+          1.1,
+          1.05
+        ]
+      },
+      "ultimo_producto_dur": 5.0,
+      "loop": {
+        "dur": 1.0,
+        "curva": "ramp_out"
+      },
+      "audio": {
+        "musica": true,
+        "bpm": 120,
+        "natural_gain": 0.3,
+        "efectos": [
+          "foil",
+          "whoosh",
+          "sparkle_final"
+        ]
+      },
+      "duracion_objetivo": "18 s aprox."
+    }
+  }
+}

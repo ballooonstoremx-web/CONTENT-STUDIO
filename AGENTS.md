@@ -30,6 +30,8 @@ Brand: read `brand/BRAND-BRAIN.md` (rules) and `brand/profile.json` (facts) befo
 any content task; do not duplicate them. Role skills live in `skills/<name>/SKILL.md`
 (linked into `.claude/skills` and `.agents/skills`); Claude Code subagents live in
 `.claude/agents`. See docs/AGENTS-AND-SKILLS.md.
+Reels from the owner's clips (and an optional reference video) use
+`skills/viral-reel-editor/SKILL.md`. Run its `kit/scripts/setup.sh` first.
 
 Third-party skills:
 - Vendored skills live unmodified in `skills/third_party/<source>/<skill>/`. Their

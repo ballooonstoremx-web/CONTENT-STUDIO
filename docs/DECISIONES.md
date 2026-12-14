@@ -8,6 +8,7 @@ Este archivo guarda las decisiones de trabajo.
 
 | Fecha | Decisión | Origen |
 |---|---|---|
+| 2026-12-14 | La V3 del Reel del árbol de Navidad es la referencia inicial de calidad. Sus aprendizajes de V1, V2 y V3 quedan en la skill `viral-reel-editor` (Balloon Store y Joy Lab). Cada Reel debe adaptarse a su contenido y objetivo, no repetir una plantilla. Se conservan todas las versiones para comparar resultados. | Indicación de la dueña |
 | 2026-11-20 | Instalar solo skills revisadas con `skill-auditor` que aporten una función nueva. Se copian sin modificar, con licencia y suma de verificación. | Indicación de la dueña |
 | 2026-11-20 | Una sola fuente de marca para todas las herramientas: `brand/BRAND-BRAIN.md`, `brand/profile.json` y `catalog/catalog.json`. | Indicación de la dueña |
 | 2026-11-20 | No instalar herramientas en las computadoras de la dueña. Se trabaja en el entorno de la nube. | Indicación de la dueña |

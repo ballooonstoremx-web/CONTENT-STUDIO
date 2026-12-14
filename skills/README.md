@@ -60,3 +60,17 @@ Selected skills copied unmodified after review with `skill-auditor`. See
   Claude Code already has the full pack as an org plugin. Hook formulas live in
   `reel-scriptwriter/third_party/ig-reel`.
 - Project-authored: `skill-auditor`.
+
+## Reel editing skill (added 2026-12-14)
+
+`viral-reel-editor`, project-authored from the Christmas-tree Reel V1→V3 (December 2026).
+The owner chose V3 as the starting quality reference. The skill turns the owner's clips,
+plus an optional reference video, into a finished, QA-checked 1080×1920 MP4:
+analysis → creative direction (anti-template card system) → beat grid → cuts →
+Remotion composition → original music/SFX → mastering → QA → delivery.
+
+- Kit: `viral-reel-editor/kit/`, with pinned Remotion 4.0.549 and scripts that reuse
+  `engine/reels/motor/audio.py` unmodified.
+- Self-test: `kit/scripts/verificar.sh`.
+- Tests: `tests/test_viral_reel_editor.py`.
+- Rules: it never publishes or schedules, and never spends credits.

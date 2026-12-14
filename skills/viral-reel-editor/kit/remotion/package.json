@@ -1,0 +1,19 @@
+{
+  "name": "viral-reel-editor-remotion",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Kit de Remotion de la skill viral-reel-editor (Balloon Store / Joy Lab). Licencia gratuita de Remotion: equipo de 2 personas, confirmado por la dueña el 2026-12-07.",
+  "license": "UNLICENSED",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.549",
+    "@remotion/renderer": "4.0.549",
+    "@types/react": "18.3.32",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.549",
+    "typescript": "5.9.3"
+  }
+}

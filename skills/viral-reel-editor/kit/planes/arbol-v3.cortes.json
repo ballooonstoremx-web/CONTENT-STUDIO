@@ -1,0 +1,141 @@
+{
+ "_nota": "Caso de referencia V3 (árbol de Navidad, dic 2026). Tiempos t en segundos del clip original; dur ya acelerada.",
+ "bpm": 128,
+ "origen": "/mnt/user-data/uploads",
+ "fuentes": {
+  "1486": "*/IMG_1486.MOV",
+  "1488": "*/IMG_1488.MOV",
+  "1489": "*/IMG_1489.MOV",
+  "1490": "*/IMG_1490.MOV",
+  "1491": "*/IMG_1491.MOV",
+  "1492": "*/IMG_1492.MOV"
+ },
+ "clips": [
+  {
+   "id": "hook",
+   "fuente": "1486",
+   "t": 3.3,
+   "velocidad": 0.57,
+   "dur": 2.8125
+  },
+  {
+   "id": "b0",
+   "fuente": "1486",
+   "t": 6.0,
+   "velocidad": 2.5,
+   "dur": 0.46875
+  },
+  {
+   "id": "b1",
+   "fuente": "1486",
+   "t": 37.8,
+   "velocidad": 2.5,
+   "dur": 0.46875
+  },
+  {
+   "id": "b2",
+   "fuente": "1486",
+   "t": 65.8,
+   "velocidad": 2.5,
+   "dur": 0.46875
+  },
+  {
+   "id": "b3",
+   "fuente": "1486",
+   "t": 76.8,
+   "velocidad": 2.5,
+   "dur": 0.46875
+  },
+  {
+   "id": "c0",
+   "fuente": "1488",
+   "t": 25.8,
+   "velocidad": 3,
+   "dur": 0.46875
+  },
+  {
+   "id": "c1",
+   "fuente": "1488",
+   "t": 53.8,
+   "velocidad": 3,
+   "dur": 0.46875
+  },
+  {
+   "id": "c2",
+   "fuente": "1488",
+   "t": 75.8,
+   "velocidad": 3,
+   "dur": 0.46875
+  },
+  {
+   "id": "d1",
+   "fuente": "1489",
+   "t": 6.3,
+   "velocidad": 1.2,
+   "dur": 1.875
+  },
+  {
+   "id": "d2",
+   "fuente": "1490",
+   "t": 158.6,
+   "velocidad": 1,
+   "dur": 0.46875
+  },
+  {
+   "id": "e0",
+   "fuente": "1491",
+   "t": 8.6,
+   "velocidad": 2,
+   "dur": 0.46875
+  },
+  {
+   "id": "e1",
+   "fuente": "1491",
+   "t": 40.6,
+   "velocidad": 2,
+   "dur": 0.46875
+  },
+  {
+   "id": "e2",
+   "fuente": "1491",
+   "t": 66.6,
+   "velocidad": 2,
+   "dur": 0.46875
+  },
+  {
+   "id": "e3",
+   "fuente": "1491",
+   "t": 91.6,
+   "velocidad": 2,
+   "dur": 0.46875
+  },
+  {
+   "id": "f1",
+   "fuente": "1492",
+   "t": 9.1,
+   "velocidad": 1,
+   "dur": 0.8
+  },
+  {
+   "id": "f2",
+   "fuente": "1492",
+   "t": 9.9,
+   "velocidad": 0.45,
+   "dur": 1.6
+  },
+  {
+   "id": "f3",
+   "fuente": "1492",
+   "t": 10.62,
+   "velocidad": 4,
+   "dur": 0.88125
+  },
+  {
+   "id": "g",
+   "fuente": "1492",
+   "t": 14.2,
+   "velocidad": 1.5,
+   "dur": 0.46875
+  }
+ ]
+}

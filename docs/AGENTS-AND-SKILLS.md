@@ -19,6 +19,7 @@ skills/<role>/SKILL.md  portable skills (YAML name + description)
 | Diseñador de carruseles | `carousel-designer` (+ original `social-carousel` when Higgsfield is approved) | `carousel-designer` |
 | Especialista en anuncios | `ads-specialist` | `ads-specialist` |
 | Analista de resultados | `results-analyst` | `results-analyst` |
+| Editor de Reels (clips → MP4 terminado) | `viral-reel-editor` | — (necesita shell: corre en la sesión principal) |
 
 Codex reads `AGENTS.md` and `.agents/skills`. Other tools can read
 `skills/*/SKILL.md` directly. Subagents get no shell access; all roles draft

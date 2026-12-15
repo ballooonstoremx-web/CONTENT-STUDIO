@@ -1,0 +1,252 @@
+{
+ "_nota": "Audio de V3: 128 BPM, 40 beats (10 compases = loop exacto). Rewind en 3.5-4, drop 25.35-26, impacto en 26.",
+ "bpm": 128,
+ "beats": 40,
+ "estilo": "navidad",
+ "energia": 1.0,
+ "intro_suave": false,
+ "cinta": [
+  [
+   3.5,
+   4
+  ]
+ ],
+ "silencios": [
+  [
+   25.35,
+   26
+  ]
+ ],
+ "sfx": [
+  {
+   "tipo": "pop",
+   "beat": 0,
+   "gain": 0.55
+  },
+  {
+   "tipo": "pop",
+   "beat": 1,
+   "gain": 0.55
+  },
+  {
+   "tipo": "impact",
+   "beat": 2,
+   "gain": 0.55
+  },
+  {
+   "tipo": "sparkle",
+   "beat": 2,
+   "seg": 0.05,
+   "gain": 0.5
+  },
+  {
+   "tipo": "whoosh",
+   "beat": 1,
+   "seg": -0.12,
+   "gain": 0.35,
+   "dur": 0.25
+  },
+  {
+   "tipo": "whoosh",
+   "beat": 2,
+   "seg": -0.12,
+   "gain": 0.35,
+   "dur": 0.25
+  },
+  {
+   "tipo": "whoosh",
+   "beat": 3,
+   "seg": -0.12,
+   "gain": 0.35,
+   "dur": 0.25
+  },
+  {
+   "tipo": "whoosh_rev",
+   "beat": 3.5,
+   "gain": 0.8,
+   "dur": 0.5
+  },
+  {
+   "tipo": "sparkle_rev",
+   "beat": 3.5,
+   "gain": 0.5
+  },
+  {
+   "tipo": "pop",
+   "beat": 4,
+   "seg": 0.8667,
+   "gain": 0.9
+  },
+  {
+   "tipo": "pop",
+   "beat": 6,
+   "seg": 0.02,
+   "gain": 0.5,
+   "pan": 0.15
+  },
+  {
+   "tipo": "pop",
+   "beat": 7,
+   "seg": 0.02,
+   "gain": 0.5,
+   "pan": -0.15
+  },
+  {
+   "tipo": "pop",
+   "beat": 8,
+   "seg": 0.02,
+   "gain": 0.5,
+   "pan": 0.15
+  },
+  {
+   "tipo": "pop",
+   "beat": 9,
+   "seg": 0.02,
+   "gain": 0.5,
+   "pan": -0.15
+  },
+  {
+   "tipo": "pop",
+   "beat": 10,
+   "seg": 0.02,
+   "gain": 0.5,
+   "pan": 0.15
+  },
+  {
+   "tipo": "pop",
+   "beat": 11,
+   "seg": 0.02,
+   "gain": 0.5,
+   "pan": -0.15
+  },
+  {
+   "tipo": "pop",
+   "beat": 12,
+   "seg": 0.02,
+   "gain": 0.5,
+   "pan": 0.15
+  },
+  {
+   "tipo": "whoosh",
+   "beat": 13,
+   "seg": -0.22,
+   "gain": 0.75
+  },
+  {
+   "tipo": "pop",
+   "beat": 13,
+   "seg": 0.95,
+   "gain": 0.75
+  },
+  {
+   "tipo": "pop",
+   "beat": 16,
+   "seg": 0.02,
+   "gain": 0.75,
+   "pan": -0.2
+  },
+  {
+   "tipo": "pop",
+   "beat": 17,
+   "seg": 0.02,
+   "gain": 0.75,
+   "pan": -0.2
+  },
+  {
+   "tipo": "pop",
+   "beat": 18,
+   "seg": 0.02,
+   "gain": 0.75,
+   "pan": -0.2
+  },
+  {
+   "tipo": "pop",
+   "beat": 18.5,
+   "seg": 0.02,
+   "gain": 0.75,
+   "pan": 0.2
+  },
+  {
+   "tipo": "pop",
+   "beat": 19,
+   "seg": 0.02,
+   "gain": 0.75,
+   "pan": -0.2
+  },
+  {
+   "tipo": "pop",
+   "beat": 19.5,
+   "seg": 0.02,
+   "gain": 0.75,
+   "pan": 0.2
+  },
+  {
+   "tipo": "whoosh",
+   "beat": 20,
+   "seg": -0.05,
+   "gain": 0.9,
+   "pan": 0.3,
+   "dur": 0.8
+  },
+  {
+   "tipo": "foil",
+   "beat": 20,
+   "seg": 0.5,
+   "gain": 0.7,
+   "dur": 0.8
+  },
+  {
+   "tipo": "sparkle",
+   "beat": 20,
+   "seg": 1.2667,
+   "gain": 0.9
+  },
+  {
+   "tipo": "riser",
+   "beat": 26,
+   "seg": -0.95,
+   "gain": 0.9,
+   "dur": 0.95
+  },
+  {
+   "tipo": "impact",
+   "beat": 26,
+   "gain": 1.0
+  },
+  {
+   "tipo": "sparkle",
+   "beat": 26,
+   "seg": 0.05,
+   "gain": 0.8
+  },
+  {
+   "tipo": "pop",
+   "beat": 26,
+   "seg": 0.3333,
+   "gain": 0.75
+  },
+  {
+   "tipo": "pop",
+   "beat": 34,
+   "gain": 0.7
+  },
+  {
+   "tipo": "pop",
+   "beat": 35,
+   "gain": 0.8,
+   "pan": -0.2
+  },
+  {
+   "tipo": "pop",
+   "beat": 36,
+   "gain": 0.8,
+   "pan": 0.2
+  },
+  {
+   "tipo": "sparkle",
+   "beat": 36,
+   "seg": 0.1,
+   "gain": 0.6
+  }
+ ]
+}

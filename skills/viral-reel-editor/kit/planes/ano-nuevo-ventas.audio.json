@@ -1,0 +1,307 @@
+{
+ "_nota": "A\u00f1o Nuevo ventas: 120 BPM, 36 beats (9 compases, loop). Drop 19.5-20, impacto 20.",
+ "bpm": 120,
+ "beats": 36,
+ "estilo": "pop",
+ "energia": 1.0,
+ "intro_suave": false,
+ "cinta": [],
+ "silencios": [
+  [
+   19.5,
+   20
+  ]
+ ],
+ "sfx": [
+  {
+   "tipo": "pop",
+   "beat": 0,
+   "gain": 0.5
+  },
+  {
+   "tipo": "impact",
+   "beat": 1,
+   "gain": 0.45
+  },
+  {
+   "tipo": "pop",
+   "beat": 2,
+   "gain": 0.5
+  },
+  {
+   "tipo": "pop",
+   "beat": 2.5,
+   "gain": 0.55,
+   "pan": 0.3
+  },
+  {
+   "tipo": "whoosh",
+   "beat": 4,
+   "seg": -0.15,
+   "gain": 0.4,
+   "dur": 0.25
+  },
+  {
+   "tipo": "foil",
+   "beat": 4,
+   "gain": 0.25,
+   "dur": 0.3
+  },
+  {
+   "tipo": "pop",
+   "beat": 4.5,
+   "gain": 0.55,
+   "pan": 0.3
+  },
+  {
+   "tipo": "whoosh",
+   "beat": 6,
+   "seg": -0.12,
+   "gain": 0.32,
+   "dur": 0.22
+  },
+  {
+   "tipo": "foil",
+   "beat": 6,
+   "gain": 0.25,
+   "dur": 0.3
+  },
+  {
+   "tipo": "pop",
+   "beat": 6.5,
+   "gain": 0.55,
+   "pan": -0.3
+  },
+  {
+   "tipo": "whoosh",
+   "beat": 8,
+   "seg": -0.12,
+   "gain": 0.32,
+   "dur": 0.22
+  },
+  {
+   "tipo": "foil",
+   "beat": 8,
+   "gain": 0.25,
+   "dur": 0.3
+  },
+  {
+   "tipo": "pop",
+   "beat": 8.5,
+   "gain": 0.55,
+   "pan": 0.3
+  },
+  {
+   "tipo": "whoosh",
+   "beat": 10,
+   "seg": -0.12,
+   "gain": 0.32,
+   "dur": 0.22
+  },
+  {
+   "tipo": "foil",
+   "beat": 10,
+   "gain": 0.25,
+   "dur": 0.3
+  },
+  {
+   "tipo": "pop",
+   "beat": 10.5,
+   "gain": 0.55,
+   "pan": -0.3
+  },
+  {
+   "tipo": "clap",
+   "beat": 4.25,
+   "gain": 0.3
+  },
+  {
+   "tipo": "whoosh",
+   "beat": 12,
+   "seg": -0.15,
+   "gain": 0.4,
+   "dur": 0.25
+  },
+  {
+   "tipo": "clap",
+   "beat": 12.25,
+   "gain": 0.3
+  },
+  {
+   "tipo": "pop",
+   "beat": 12.5,
+   "gain": 0.5,
+   "pan": 0.3
+  },
+  {
+   "tipo": "pop",
+   "beat": 14,
+   "gain": 0.5,
+   "pan": -0.3
+  },
+  {
+   "tipo": "pop",
+   "beat": 15,
+   "gain": 0.5,
+   "pan": 0.3
+  },
+  {
+   "tipo": "pop",
+   "beat": 16,
+   "gain": 0.5,
+   "pan": -0.3
+  },
+  {
+   "tipo": "pop",
+   "beat": 17,
+   "gain": 0.5,
+   "pan": 0.3
+  },
+  {
+   "tipo": "pop",
+   "beat": 18,
+   "gain": 0.5,
+   "pan": -0.3
+  },
+  {
+   "tipo": "pop",
+   "beat": 19,
+   "gain": 0.5,
+   "pan": 0.3
+  },
+  {
+   "tipo": "riser",
+   "beat": 17,
+   "gain": 0.45,
+   "dur": 1.25
+  },
+  {
+   "tipo": "impact",
+   "beat": 20,
+   "gain": 0.6
+  },
+  {
+   "tipo": "sparkle",
+   "beat": 20,
+   "seg": 0.05,
+   "gain": 0.45
+  },
+  {
+   "tipo": "pop",
+   "beat": 21.0,
+   "gain": 0.38,
+   "pan": -0.5
+  },
+  {
+   "tipo": "pop",
+   "beat": 21.384615384615383,
+   "gain": 0.38,
+   "pan": -0.16666666666666666
+  },
+  {
+   "tipo": "pop",
+   "beat": 21.76923076923077,
+   "gain": 0.38,
+   "pan": 0.16666666666666666
+  },
+  {
+   "tipo": "pop",
+   "beat": 22.153846153846153,
+   "gain": 0.38,
+   "pan": 0.5
+  },
+  {
+   "tipo": "pop",
+   "beat": 22.53846153846154,
+   "gain": 0.38,
+   "pan": -0.5
+  },
+  {
+   "tipo": "pop",
+   "beat": 22.923076923076923,
+   "gain": 0.38,
+   "pan": -0.16666666666666666
+  },
+  {
+   "tipo": "pop",
+   "beat": 23.307692307692307,
+   "gain": 0.38,
+   "pan": 0.16666666666666666
+  },
+  {
+   "tipo": "pop",
+   "beat": 23.692307692307693,
+   "gain": 0.38,
+   "pan": 0.5
+  },
+  {
+   "tipo": "pop",
+   "beat": 24.076923076923077,
+   "gain": 0.38,
+   "pan": -0.5
+  },
+  {
+   "tipo": "pop",
+   "beat": 24.46153846153846,
+   "gain": 0.38,
+   "pan": -0.16666666666666666
+  },
+  {
+   "tipo": "pop",
+   "beat": 24.846153846153847,
+   "gain": 0.38,
+   "pan": 0.16666666666666666
+  },
+  {
+   "tipo": "pop",
+   "beat": 25.23076923076923,
+   "gain": 0.38,
+   "pan": 0.5
+  },
+  {
+   "tipo": "sparkle",
+   "beat": 26.5,
+   "gain": 0.4
+  },
+  {
+   "tipo": "whoosh",
+   "beat": 28,
+   "seg": -0.15,
+   "gain": 0.4,
+   "dur": 0.25
+  },
+  {
+   "tipo": "pop",
+   "beat": 28.5,
+   "gain": 0.5
+  },
+  {
+   "tipo": "whoosh_rev",
+   "beat": 29,
+   "seg": -0.2,
+   "gain": 0.3,
+   "dur": 0.2
+  },
+  {
+   "tipo": "pop",
+   "beat": 29,
+   "gain": 0.5
+  },
+  {
+   "tipo": "clap",
+   "beat": 30,
+   "gain": 0.4
+  },
+  {
+   "tipo": "sparkle",
+   "beat": 30,
+   "seg": 0.05,
+   "gain": 0.35
+  },
+  {
+   "tipo": "sparkle_rev",
+   "beat": 35,
+   "gain": 0.3
+  }
+ ]
+}

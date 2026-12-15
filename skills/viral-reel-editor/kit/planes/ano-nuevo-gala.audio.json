@@ -1,0 +1,212 @@
+{
+ "_nota": "Gala: 104 BPM, 28 beats, suave (kick en 1, pads y glock). Drop 18.5-19, impacto 19.",
+ "bpm": 104,
+ "beats": 28,
+ "estilo": "suave",
+ "energia": 1.15,
+ "intro_suave": false,
+ "cinta": [],
+ "silencios": [
+  [
+   18.5,
+   19
+  ]
+ ],
+ "sfx": [
+  {
+   "tipo": "sparkle",
+   "beat": 0,
+   "gain": 0.35
+  },
+  {
+   "tipo": "whoosh",
+   "beat": 1,
+   "seg": -0.1,
+   "gain": 0.2,
+   "dur": 0.3
+  },
+  {
+   "tipo": "impact",
+   "beat": 2,
+   "gain": 0.4
+  },
+  {
+   "tipo": "sparkle",
+   "beat": 2,
+   "seg": 0.05,
+   "gain": 0.45
+  },
+  {
+   "tipo": "riser",
+   "beat": 3,
+   "gain": 0.3,
+   "dur": 0.55
+  },
+  {
+   "tipo": "sparkle",
+   "beat": 4,
+   "gain": 0.4
+  },
+  {
+   "tipo": "foil",
+   "beat": 4,
+   "seg": 0.05,
+   "gain": 0.18,
+   "dur": 0.4
+  },
+  {
+   "tipo": "pop",
+   "beat": 4.25,
+   "gain": 0.25,
+   "pan": -0.3
+  },
+  {
+   "tipo": "pop",
+   "beat": 4.5,
+   "gain": 0.25,
+   "pan": 0.3
+  },
+  {
+   "tipo": "sparkle",
+   "beat": 9,
+   "gain": 0.4
+  },
+  {
+   "tipo": "foil",
+   "beat": 9,
+   "seg": 0.05,
+   "gain": 0.18,
+   "dur": 0.4
+  },
+  {
+   "tipo": "pop",
+   "beat": 9.25,
+   "gain": 0.25,
+   "pan": -0.3
+  },
+  {
+   "tipo": "pop",
+   "beat": 9.5,
+   "gain": 0.25,
+   "pan": 0.3
+  },
+  {
+   "tipo": "sparkle",
+   "beat": 14,
+   "gain": 0.4
+  },
+  {
+   "tipo": "foil",
+   "beat": 14,
+   "seg": 0.05,
+   "gain": 0.18,
+   "dur": 0.4
+  },
+  {
+   "tipo": "pop",
+   "beat": 14.25,
+   "gain": 0.25,
+   "pan": -0.3
+  },
+  {
+   "tipo": "pop",
+   "beat": 14.5,
+   "gain": 0.25,
+   "pan": 0.3
+  },
+  {
+   "tipo": "whoosh",
+   "beat": 7,
+   "seg": -0.12,
+   "gain": 0.25,
+   "dur": 0.3
+  },
+  {
+   "tipo": "whoosh",
+   "beat": 12,
+   "seg": -0.12,
+   "gain": 0.25,
+   "dur": 0.3
+  },
+  {
+   "tipo": "whoosh",
+   "beat": 13,
+   "seg": -0.12,
+   "gain": 0.25,
+   "dur": 0.3
+  },
+  {
+   "tipo": "whoosh",
+   "beat": 17,
+   "seg": -0.12,
+   "gain": 0.25,
+   "dur": 0.3
+  },
+  {
+   "tipo": "whoosh",
+   "beat": 18,
+   "seg": -0.12,
+   "gain": 0.25,
+   "dur": 0.3
+  },
+  {
+   "tipo": "sparkle_rev",
+   "beat": 18.5,
+   "gain": 0.3
+  },
+  {
+   "tipo": "impact",
+   "beat": 19,
+   "gain": 0.5
+  },
+  {
+   "tipo": "sparkle",
+   "beat": 19,
+   "seg": 0.05,
+   "gain": 0.5
+  },
+  {
+   "tipo": "sparkle",
+   "beat": 20,
+   "gain": 0.3
+  },
+  {
+   "tipo": "whoosh",
+   "beat": 22,
+   "seg": -0.12,
+   "gain": 0.3,
+   "dur": 0.3
+  },
+  {
+   "tipo": "clap",
+   "beat": 22,
+   "gain": 0.3
+  },
+  {
+   "tipo": "foil",
+   "beat": 22.2,
+   "gain": 0.25,
+   "dur": 0.6
+  },
+  {
+   "tipo": "sparkle",
+   "beat": 23,
+   "gain": 0.35
+  },
+  {
+   "tipo": "pop",
+   "beat": 24,
+   "gain": 0.35
+  },
+  {
+   "tipo": "sparkle",
+   "beat": 25,
+   "gain": 0.3
+  },
+  {
+   "tipo": "sparkle_rev",
+   "beat": 27,
+   "gain": 0.25
+  }
+ ]
+}

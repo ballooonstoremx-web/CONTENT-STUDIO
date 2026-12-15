@@ -12,6 +12,7 @@
 | `scripts/masterizar.sh` | Une audio y video, sonoridad, pico real y rango de color de entrega |
 | `scripts/qa.py` | Revisión técnica automática y hoja de cuadros |
 | `planes/arbol-v3.*.json` | Planes de corte y audio del caso de referencia |
+| `planes/ano-nuevo-ventas.*.json` | Planes del Reel de ventas de Año Nuevo (catálogo con fichas de producto) |
 | `remotion/src/kit/` | Piezas reutilizables (abajo) |
 | `remotion/src/reels/` | Un archivo por Reel. `ArbolNavidadV3.tsx` es la referencia; `Demo.tsx` es la autoprueba |
 
@@ -25,6 +26,7 @@
   - `temblor(f)`.
 - **Efectos:** `Destellos`, `Flash`, `Barrido`, `Vineta`, `Rebobinado`.
 - **Texto:** `Slam`, `Salida`, `Contorneado`, `PalabraGigante`, `Burbuja`, `Manuscrita`, `Etiqueta`, `Medida`, `MarcaDiscreta`, `Encuesta`, `Guardar`.
+- **Venta:** `FichaProducto` (foto real del catálogo con nombre y medida), `MuroCatalogo`, `BotonCompra`. Fotos en `public/catalogo/`, descargadas de Shopify en solo lectura, sin filtros ni recortes.
 - **Fuentes:** `<Fuentes />`, con las familias Baloo, Pop (Poppins), Paci (Pacifico) y Emo (emoji).
 
 ## Agregar un Reel

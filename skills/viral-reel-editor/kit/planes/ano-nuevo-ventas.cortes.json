@@ -1,0 +1,21 @@
+{
+ "_nota": "Año Nuevo ventas (dic 2026). 120 BPM, 36 beats = 18 s. t en segundos del clip original.",
+ "bpm": 120,
+ "origen": "/mnt/user-data/uploads",
+ "fuentes": {"1461": "bbb8e5d7-*/IMG_1461.MOV", "1463": "d58022d3-*/IMG_1463.MOV"},
+ "clips": [
+  {"id": "hook", "fuente": "1461", "t": 34.0, "beats": 4},
+  {"id": "disco", "fuente": "1461", "t": 0.3, "beats": 2},
+  {"id": "brindis", "fuente": "1461", "t": 6.0, "beats": 2},
+  {"id": "copa", "fuente": "1461", "t": 16.0, "beats": 2},
+  {"id": "confeti", "fuente": "1461", "t": 25.0, "beats": 2},
+  {"id": "r_letras", "fuente": "1463", "t": 5.2, "beats": 2},
+  {"id": "r_soiree", "fuente": "1463", "t": 12.5, "beats": 1},
+  {"id": "r_festive", "fuente": "1463", "t": 15.6, "beats": 1},
+  {"id": "r_blast", "fuente": "1463", "t": 17.9, "beats": 1},
+  {"id": "r_brindis", "fuente": "1463", "t": 19.3, "beats": 1},
+  {"id": "r_celebr", "fuente": "1463", "t": 22.3, "beats": 1},
+  {"id": "r_confeti", "fuente": "1463", "t": 25.0, "beats": 1},
+  {"id": "cierre", "fuente": "1461", "t": 34.0, "beats": 8, "velocidad": 0.5}
+ ]
+}

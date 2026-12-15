@@ -7,7 +7,7 @@ const { chromium } = require("playwright");
 const [PAGE, DIR, OUT] = process.argv.slice(2);
 const BASE = "http://chq-artifact.test/";
 let fails = 0; const ok = (c, m) => { console.log((c ? "OK    " : "FALLA ") + m); if (!c) fails++; };
-const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1280, height: 950 }, acceptDownloads: true });
+const b = await chromium.launch(process.env.CHQ_CHROME ? { executablePath: process.env.CHQ_CHROME } : {}); const ctx = await b.newContext({ viewport: { width: 1280, height: 950 }, acceptDownloads: true });
 const sent = []; ctx.on("request", r => { if (r.method() !== "GET" || (r.postDataBuffer() || []).length) sent.push(r.method() + " " + r.url()); });
 await ctx.route(BASE, r => r.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: fs.readFileSync(PAGE) }));
 await ctx.route("http://claude-sim.test/", r => r.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><body style="margin:0"><iframe id="f" src="${BASE}#carpeta" style="width:100vw;height:100vh;border:0"></iframe></body>` }));

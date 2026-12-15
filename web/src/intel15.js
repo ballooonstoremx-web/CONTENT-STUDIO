@@ -148,3 +148,57 @@ function bindCompPatterns(main){$$("[data-cpidea]",main).forEach(b=>b.onclick=()
   $$(".icard",main).forEach(card=>{const b=$("[data-bed]",card);const x=b&&S.ideabank.find(i=>i.id===b.dataset.bed);if(x&&x.evidenceLevel){const row=$(".row",card);if(row)row.insertAdjacentHTML("beforeend",evChip(x.evidenceLevel==="comprobado"?"ok":"hip"))}})}}
 {const prevDx=VIEWS.diagnostico;VIEWS.diagnostico=main=>{prevDx(main);main.insertAdjacentHTML("beforeend",verdictsHTML())}}
 {const prevCp=VIEWS.competencia;VIEWS.competencia=main=>{prevCp(main);main.insertAdjacentHTML("beforeend",compPatternsHTML());bindCompPatterns(main)}}
+
+/* ================= Meta de crecimiento: +1,000 seguidores netos (16–31 dic 2026) =================
+   Solo lectura de datos que Content HQ ya guarda de Metricool (instantáneas diarias «ig-AAAA-MM-DD»): no se inventa nada.
+   Configuración en settings «meta-seguidores» (sin colección nueva). Se actualiza con «Actualizar desde Metricool». */
+const GOAL_DEF={id:"meta-seguidores",kind:"growthGoal",target:1000,start:"2026-12-16",end:"2026-12-31",plan:{reels:3,posts:1}};
+const growthGoal=()=>({...GOAL_DEF,...(S.settings.find(s=>s.id==="meta-seguidores")||{})});
+const igSnaps=()=>[...S.metrics].filter(m=>m.network==="instagram").sort((a,b)=>String(a.fetchedAt).localeCompare(String(b.fetchedAt)));
+function growthDaily(){const days={};for(const sn of igSnaps())for(const d of(sn.daily||[])){const k=String(d.date).slice(0,10);if(k)days[k]={...(days[k]||{}),...Object.fromEntries(Object.entries(d).filter(([,v])=>v!=null))}}
+  return Object.entries(days).map(([date,d])=>({...d,date})).sort((a,b)=>a.date.localeCompare(b.date))}
+/* Resultado de una pieza a las 24 y 72 h: la primera instantánea tomada al menos 24/72 h después de publicarse */
+function pieceAt(c,hours){const t=new Date(c.date).getTime()+hours*36e5;for(const sn of igSnaps()){if(new Date(sn.fetchedAt).getTime()<t)continue;
+  const f=[...(sn.reels||[]),...(sn.posts||[])].find(x=>x.url===c.url);if(f)return{reach:f.reach,views:f.views,saves:f.saves,shares:f.shares,at:sn.fetchedAt}}return null}
+function growthModel(){const g=growthGoal(),daily=growthDaily(),t=today();const withF=daily.filter(d=>d.followers!=null);
+  const before=withF.filter(d=>d.date<g.start).pop(),last=withF[withF.length-1]||null;const base=g.base??(before?before.followers:null);
+  const inRange=daily.filter(d=>d.date>=g.start&&d.date<=g.end);const gained=inRange.reduce((s,d)=>s+(d.gained||0),0),lost=inRange.reduce((s,d)=>s+(d.lost||0),0);
+  const net=base!=null&&last&&last.date>=g.start?last.followers-base:gained-lost;
+  const daysLeft=Math.max(0,daysBetween(t>g.start?t:g.start,g.end)+1);const need=Math.max(0,g.target-net);
+  const last7=daily.filter(d=>d.date>addD(t,-8)&&d.gained!=null);const pace7=last7.length?last7.reduce((s,d)=>s+(d.gained||0)-(d.lost||0),0)/last7.length:null;
+  const sn=latestSnap();const pieces=contentsOf(sn).filter(c=>String(c.date).slice(0,10)>=g.start&&String(c.date).slice(0,10)<=g.end);
+  const elapsed=t<g.start?0:Math.min(daysBetween(g.start,t)+1,daysBetween(g.start,g.end)+1);
+  const stale=last?daysBetween(last.date,t):null;
+  return{g,base,last,net,gained,lost,need,daysLeft,perDay:daysLeft?need/daysLeft:null,pace7,daily:inRange.length?inRange:daily.slice(-14),
+    reels:pieces.filter(c=>c.kind==="reel"),posts:pieces.filter(c=>c.kind!=="reel"),planReels:elapsed*g.plan.reels,planPosts:elapsed*g.plan.posts,
+    totalReels:(daysBetween(g.start,g.end)+1)*g.plan.reels,totalPosts:(daysBetween(g.start,g.end)+1)*g.plan.posts,pieces,stale,sn}}
+function growthCardHTML(){const m=growthModel();const pctv=m.net!=null?Math.max(0,Math.min(100,m.net/m.g.target*100)):0;
+  return`<a class="panel" href="#crecimiento" id="gr_card" style="display:block;text-decoration:none;color:inherit;margin-bottom:14px"><div class="eyebrow">Meta +${nf(m.g.target)} seguidores · ${fmtShort(m.g.start)}–${fmtShort(m.g.end)}</div>
+   <div class="row" style="justify-content:space-between;align-items:baseline"><b style="font-size:1.8rem">${m.net!=null?(m.net>=0?"+":"")+nf(m.net):"—"}</b><span class="src">faltan ${nf(m.need)} · ${m.perDay!=null?nf(Math.ceil(m.perDay))+"/día":"—"}</span></div>
+   <div class="prog" style="margin-top:6px"><div style="width:${pctv}%;background:var(--pink)"></div></div>${m.stale!=null&&m.stale>2?`<p class="err" style="margin:8px 0 0;padding:6px 10px">Metricool no tiene seguidores desde el ${fmtShort(m.last.date)}.</p>`:""}</a>`}
+VIEWS.crecimiento=main=>{const m=growthModel();const f=n=>n==null?"—":nf(n);
+  const row=c=>{const a=pieceAt(c,24),b=pieceAt(c,72);return`<tr><td>${linkA(c.url,(c.kind==="reel"?"Reel":fmtOf(c))+" · "+fmtDT(c.date))}<br><span class="src">${esc(firstLine(c.caption).slice(0,60))}</span></td>
+    <td class="n">${a?f(a.reach):"—"}</td><td class="n">${a?f((a.saves||0)+(a.shares||0)):"—"}</td><td class="n">${b?f(b.reach):"—"}</td><td class="n">${b?f((b.saves||0)+(b.shares||0)):"—"}</td><td class="n">${f(c.reach)}</td></tr>`};
+  const win=[...m.pieces].sort((a,b)=>b.reach-a.reach).slice(0,3);const vd=contentVerdicts(m.sn).rows||[];
+  const rep=vd.filter(x=>x.v==="repetir").sort((a,b)=>(b.rR||0)-(a.rR||0)).slice(0,2),stop=vd.filter(x=>x.v==="dejar").slice(0,2);
+  main.innerHTML=head("Crecimiento","Meta: +"+nf(m.g.target)+" seguidores netos entre el "+fmtShort(m.g.start)+" y el "+fmtShort(m.g.end)+". Datos de Metricool; nada se estima.",`<button id="gr_mc" class="primary">Actualizar desde Metricool</button>`)+`<p class="src" id="gr_mc_st"></p>
+  ${m.stale!=null&&m.stale>2?`<div class="err" style="margin-bottom:12px"><b>Metricool no tiene datos de seguidores desde el ${esc(fmtDT(m.last.date))}.</b> Revisa en Metricool que la cuenta de Instagram siga conectada (Configuración › Conexiones). Hasta entonces, el avance no se puede medir.</div>`:""}
+  <div class="kpis">${ring(Math.max(0,m.net||0),m.g.target,BRAND.colors.pink,m.net!=null?(m.net>=0?"+":"")+nf(m.net):"—","seguidores netos")}${ring(m.need,m.g.target,BRAND.colors.yellow,nf(m.need),"faltan para la meta")}
+   ${ring(m.pace7!=null?Math.max(0,m.pace7):0,Math.max(1,m.perDay||1),BRAND.colors.blue,m.pace7!=null?nf(Math.round(m.pace7*10)/10):"—","netos/día (últimos 7)")}${ring(m.perDay||0,Math.max(1,m.perDay||1),BRAND.colors.navy,m.perDay!=null?nf(Math.ceil(m.perDay)):"—","netos/día necesarios")}
+   ${ring(m.reels.length,Math.max(1,m.planReels),BRAND.colors.green,`${m.reels.length}/${m.planReels}`,"Reels publicados / previstos")}${ring(m.posts.length,Math.max(1,m.planPosts),BRAND.colors.green,`${m.posts.length}/${m.planPosts}`,"posts publicados / previstos")}</div>
+  <p class="src">Base: ${m.base!=null?nf(m.base)+" seguidores (último dato antes del "+fmtShort(m.g.start)+")":"sin dato de seguidores antes del inicio"} · último dato: ${m.last?nf(m.last.followers)+" el "+fmtDT(m.last.date):"—"} · ganados ${nf(m.gained)}, perdidos ${nf(m.lost)} en el periodo. Plan total: ${m.totalReels} Reels y ${m.totalPosts} posts.</p>
+  <section class="panel" style="margin-top:14px"><h2>Evolución diaria</h2><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Día</th><th>Seguidores</th><th>Ganados</th><th>Perdidos</th><th>Alcance de la cuenta</th></tr></thead><tbody>
+   ${m.daily.map(d=>`<tr><td>${fmtShort(d.date)}</td><td class="n">${f(d.followers)}</td><td class="n">${f(d.gained)}</td><td class="n">${f(d.lost)}</td><td class="n">${f(d.reach)}</td></tr>`).join("")||`<tr><td colspan="5" class="src">Sin datos.</td></tr>`}</tbody></table></div>
+   <p class="src">Visitas al perfil: Metricool ya no ofrece esta métrica. Seguidores por Reel: Metricool no los reporta; solo los publica por post del feed.</p></section>
+  <section class="panel" style="margin-top:14px"><h2>Resultados por pieza</h2><p class="src">24 h y 72 h = primera actualización de Metricool tomada al menos 24 o 72 horas después de publicar. Si no se actualizó a tiempo, queda «—».</p>
+   <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Pieza</th><th>Alcance 24 h</th><th>Guard.+comp. 24 h</th><th>Alcance 72 h</th><th>Guard.+comp. 72 h</th><th>Alcance hoy</th></tr></thead><tbody>${m.pieces.map(row).join("")||`<tr><td colspan="6" class="src">Aún no hay publicaciones en el periodo.</td></tr>`}</tbody></table></div></section>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-top:14px">
+   <section class="panel"><h2>Ganadores del periodo</h2><ol>${win.map(c=>`<li>${linkA(c.url,firstLine(c.caption).slice(0,50)||"Pieza")} · alcance ${nf(c.reach)}</li>`).join("")||"<li class='src'>Sin datos todavía.</li>"}</ol></section>
+   <section class="panel"><h2>Próximas acciones</h2><ul>${rep.map(x=>`<li><b>Repetir</b> ${esc(x.dim.toLowerCase())} «${esc(x.key)}»: ${nf(x.rR)}× tu alcance mediano (${x.n} piezas)</li>`).join("")}${stop.map(x=>`<li><b>Dejar o replantear</b> ${esc(x.dim.toLowerCase())} «${esc(x.key)}» (${x.n} piezas)</li>`).join("")}${rep.length||stop.length?"":"<li class='src'>Faltan datos para recomendar.</li>"}</ul>
+    <p class="src">Son relaciones en tus datos, no causas comprobadas.</p></section></div>`;
+  mcButton(main,"gr_mc",async st=>{await mcRefresh(st,120);route()})};
+/* Enlace «Crecimiento» en el grupo Revisar (el menú «Más» del iPhone se arma con estos mismos enlaces) */
+{const grp=[...$$("nav.rail .grp")].find(g=>/Revisar/.test(g.textContent));const sec=grp&&$(".sec",grp);
+ if(sec&&!$('[data-r="crecimiento"]',grp))sec.insertAdjacentHTML("afterend",'<a href="#crecimiento" data-r="crecimiento" title="Meta de +1,000 seguidores">Crecimiento</a>')}
+{const pi=VIEWS.inicio;VIEWS.inicio=main=>{pi(main);const h=$(".m-hello",main);(h||main.firstElementChild||main).insertAdjacentHTML(h?"afterend":"beforebegin",growthCardHTML())}}
+{const ph=VIEWS.hoy;VIEWS.hoy=main=>{ph(main);const k=$(".kpis",main);if(k)k.insertAdjacentHTML("beforebegin",growthCardHTML())}}

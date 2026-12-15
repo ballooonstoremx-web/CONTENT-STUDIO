@@ -70,3 +70,11 @@
 .rep-cmp figcaption{font-size:.8rem;color:var(--muted)}
 .rep-noprev{display:grid;place-items:center;text-align:center;font-size:.72rem;color:var(--muted);background:var(--surface2);border-radius:8px;min-height:64px;padding:6px}
 .igp-slide .rep-noprev{height:100%;border-radius:0}
+/* ===== Carpeta local ===== */
+.fl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.fl-card{display:flex;flex-direction:column;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:500;color:var(--fg);font-size:.82rem;min-width:0}
+.fl-card.on{outline:3px solid var(--pink)}.fl-card.bad{opacity:.6;cursor:not-allowed}
+.fl-th{position:relative;display:grid;place-items:center;aspect-ratio:9/16;background:var(--surface2);border-radius:10px;overflow:hidden}
+.fl-th img{width:100%;height:100%;object-fit:cover}
+.fl-n{position:absolute;top:6px;right:6px;background:var(--pink);color:#fff;border-radius:999px;min-width:26px;height:26px;display:grid;place-items:center;font-size:.85rem}
+.fl-tx{display:flex;flex-direction:column;gap:2px;min-width:0}.fl-tx b{overflow-wrap:anywhere}.fl-tx small{color:var(--muted)}

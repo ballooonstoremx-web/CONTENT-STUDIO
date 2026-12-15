@@ -548,7 +548,7 @@ function trimWhite(img){if(TRIM.has(img))return TRIM.get(img);let out=img;try{co
     const bw=(x1-x0+1)/sc,bh=(y1-y0+1)/sc;if(bw*bh<W*H*.8){const o=document.createElement("canvas");o.width=Math.round(bw);o.height=Math.round(bh);const ox=o.getContext("2d");ox.fillStyle="#fff";ox.fillRect(0,0,o.width,o.height);ox.drawImage(img,x0/sc,y0/sc,bw,bh,0,0,bw,bh);out=o}}}catch(e){out=img}
   TRIM.set(img,out);return out}
 function contain(ctx,img,x,y,w,h){const sc=Math.min(w/img.width,h/img.height);const dw=img.width*sc,dh=img.height*sc;ctx.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
-function cover(ctx,img,x,y,w,h){const iw=img.width,ih=img.height;const s=Math.max(w/iw,h/ih);const sw=w/s,sh=h/s;ctx.drawImage(img,(iw-sw)/2,(ih-sh)/2,sw,sh,x,y,w,h)}
+function cover(ctx,img,x,y,w,h){const iw=img.videoWidth||img.naturalWidth||img.width,ih=img.videoHeight||img.naturalHeight||img.height;if(!iw||!ih)return;const s=Math.max(w/iw,h/ih);const sw=w/s,sh=h/s;ctx.drawImage(img,(iw-sw)/2,(ih-sh)/2,sw,sh,x,y,w,h)}
 function confetti(ctx,W,H,seed){const cols=Object.values(BRAND.colors).slice(0,5);for(let i=0;i<14;i++){const r=((seed*31+i*97)%100)/100;const r2=((seed*17+i*53)%100)/100;ctx.fillStyle=cols[i%5];ctx.globalAlpha=.9;ctx.beginPath();ctx.arc(r*W,r2<.5?r2*H*.25:H-(1-r2)*H*.2,8+((i*13)%22),0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1}
 function logoMedia(){return S.media.find(m=>(m.tags||[]).includes("logo")&&(m.mime||"").startsWith("image"))}
 async function drawFooter(ctx,W,H,dark){

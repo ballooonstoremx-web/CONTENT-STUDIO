@@ -1,0 +1,157 @@
+{
+ "_nota": "IA inspiraci\u00f3n: 104 BPM, 24 beats, suave. Drop 16.5-17, impacto 17 (entra cierre).",
+ "bpm": 104,
+ "beats": 24,
+ "estilo": "suave",
+ "energia": 1.2,
+ "intro_suave": false,
+ "cinta": [],
+ "silencios": [
+  [
+   16.5,
+   17
+  ]
+ ],
+ "sfx": [
+  {
+   "tipo": "sparkle",
+   "beat": 0,
+   "gain": 0.35
+  },
+  {
+   "tipo": "whoosh",
+   "beat": 1,
+   "seg": -0.1,
+   "gain": 0.2,
+   "dur": 0.3
+  },
+  {
+   "tipo": "impact",
+   "beat": 2,
+   "gain": 0.4
+  },
+  {
+   "tipo": "sparkle",
+   "beat": 2,
+   "seg": 0.05,
+   "gain": 0.45
+  },
+  {
+   "tipo": "riser",
+   "beat": 4,
+   "gain": 0.3,
+   "dur": 0.55
+  },
+  {
+   "tipo": "whoosh",
+   "beat": 5,
+   "seg": -0.15,
+   "gain": 0.25,
+   "dur": 0.35
+  },
+  {
+   "tipo": "sparkle",
+   "beat": 5,
+   "gain": 0.4
+  },
+  {
+   "tipo": "foil",
+   "beat": 5,
+   "seg": 0.05,
+   "gain": 0.16,
+   "dur": 0.4
+  },
+  {
+   "tipo": "whoosh",
+   "beat": 9,
+   "seg": -0.15,
+   "gain": 0.25,
+   "dur": 0.35
+  },
+  {
+   "tipo": "sparkle",
+   "beat": 9,
+   "gain": 0.4
+  },
+  {
+   "tipo": "foil",
+   "beat": 9,
+   "seg": 0.05,
+   "gain": 0.16,
+   "dur": 0.4
+  },
+  {
+   "tipo": "whoosh",
+   "beat": 13,
+   "seg": -0.15,
+   "gain": 0.25,
+   "dur": 0.35
+  },
+  {
+   "tipo": "sparkle",
+   "beat": 13,
+   "gain": 0.4
+  },
+  {
+   "tipo": "foil",
+   "beat": 13,
+   "seg": 0.05,
+   "gain": 0.16,
+   "dur": 0.4
+  },
+  {
+   "tipo": "sparkle_rev",
+   "beat": 16.5,
+   "gain": 0.3
+  },
+  {
+   "tipo": "whoosh",
+   "beat": 17,
+   "seg": -0.15,
+   "gain": 0.3,
+   "dur": 0.35
+  },
+  {
+   "tipo": "impact",
+   "beat": 17,
+   "gain": 0.5
+  },
+  {
+   "tipo": "sparkle",
+   "beat": 17,
+   "seg": 0.05,
+   "gain": 0.5
+  },
+  {
+   "tipo": "clap",
+   "beat": 18,
+   "gain": 0.3
+  },
+  {
+   "tipo": "foil",
+   "beat": 18.2,
+   "gain": 0.22,
+   "dur": 0.6
+  },
+  {
+   "tipo": "sparkle",
+   "beat": 19,
+   "gain": 0.35
+  },
+  {
+   "tipo": "pop",
+   "beat": 20.5,
+   "gain": 0.3
+  },
+  {
+   "tipo": "sparkle",
+   "beat": 21,
+   "gain": 0.3
+  },
+  {
+   "tipo": "sparkle_rev",
+   "beat": 23,
+   "gain": 0.25
+  }
+ ]
+}
